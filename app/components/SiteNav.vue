@@ -9,8 +9,6 @@ const links = [
   { id: 'photos', label: 'Photos', icon: 'fa6-solid:camera' },
 ] as const
 
-const tones = ['', 'tile--sun', 'tile--peach', 'tile--ink'] as const
-
 const active = ref<string>('')
 const scrolled = ref(false)
 const menuOpen = ref(false)
@@ -124,7 +122,7 @@ watch(menuOpen, (open) => {
             >
               <span
                 class="tile"
-                :class="tones[i % tones.length]"
+                :class="toneAt(i)"
                 aria-hidden="true"
               ><Icon :name="l.icon" /></span>
               <span class="cap">{{ l.label }}</span>

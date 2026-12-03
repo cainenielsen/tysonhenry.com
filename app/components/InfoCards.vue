@@ -11,13 +11,11 @@ withDefaults(defineProps<{
   variant: 'stack',
   cols: 3,
 })
-
-const tones = ['', 'tile--sun', 'tile--peach', 'tile--ink'] as const
 </script>
 
 <template>
   <ul
-    class="cards"
+    class="cards even-grid"
     :class="variant"
     :style="{ '--cols': cols }"
   >
@@ -29,7 +27,7 @@ const tones = ['', 'tile--sun', 'tile--peach', 'tile--ink'] as const
     >
       <span
         class="tile"
-        :class="tones[i % tones.length]"
+        :class="toneAt(i)"
         aria-hidden="true"
       ><Icon :name="item.icon" /></span>
       <div class="body">
@@ -52,18 +50,6 @@ const tones = ['', 'tile--sun', 'tile--peach', 'tile--ink'] as const
 </template>
 
 <style scoped>
-.cards {
-  --gap: clamp(1rem, 0.6rem + 1.2vw, 1.75rem);
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--gap);
-}
-
-.cards > li {
-  width: calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols));
-}
-
 .card {
   display: flex;
   flex-direction: column;

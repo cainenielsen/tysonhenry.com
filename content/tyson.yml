@@ -11,7 +11,13 @@
 
 name: Tyson Nielsen
 tagline: Builder, explorer, game maker & animal saver.
-avatar: /images/photos/avatar.jpg
+avatar:
+  src: /images/photos/avatar.jpg
+  alt: Tyson smiling with his backpack on
+aboutPhoto:
+  src: /images/photos/summit.jpg
+  alt: Tyson sitting on top of a big granite boulder
+  caption: King of the rock!
 
 # Age is worked out from these (no exact birthday is published).
 birthYear: 2018
@@ -22,6 +28,12 @@ home: Utah
 about:
   - Hi, I'm Tyson! I love building things, exploring outside, and using my imagination.
   - I'm always dreaming up new games, building with LEGO, or playing Minecraft. When I'm not inventing something, you can find me climbing rocks, hiking, riding my bike, or hanging out with my friends.
+
+# One-line intros shown under each section title
+ledes:
+  favorites: "Building, exploring, imagining, and lots of orange!"
+  adventures: "Oceans, cities and road trips. There's always somewhere new to go!"
+  family: "The people (and furry friends) I love most."
 
 favorites:
   - { label: LEGO, icon: fa6-solid:cubes }
@@ -70,7 +82,10 @@ family:
   - { label: Lola, tag: Dog, icon: fa6-solid:dog, note: "A fluffy Australian Shepherd with endless energy" }
   - { label: Bruno, tag: Cat, icon: fa6-solid:cat, note: "Big, black, chonky and very mysterious" }
   - { label: Gena, tag: Cat, icon: fa6-solid:cat, note: "Small, cute and super quiet" }
-familyPhoto: /images/photos/family-selfie.jpg
+familyPhoto:
+  src: /images/photos/family-selfie.jpg
+  alt: Tyson with his mom and dad, making a peace sign
+  caption: Peace out!
 
 gallery:
   - { src: /images/photos/backpack-ready.jpg, alt: "Tyson smiling in the front yard wearing his backpack", caption: "Backpack on and ready to go!", tall: true }

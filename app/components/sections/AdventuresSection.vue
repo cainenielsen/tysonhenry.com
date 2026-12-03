@@ -16,7 +16,7 @@ defineProps<{ profile: Profile }>()
         icon="fa6-solid:map-location-dot"
         title="Places I've explored"
         heading-id="adventures-title"
-        lede="Oceans, cities and road trips. There's always somewhere new to go!"
+        :lede="profile.ledes.adventures"
       />
       <InfoCards
         :items="profile.adventures"

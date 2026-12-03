@@ -2,8 +2,6 @@
 import type { Profile } from '~/composables/useProfile'
 
 defineProps<{ profile: Profile }>()
-
-const tones = ['', 'tile--sun', 'tile--peach', 'tile--ink'] as const
 </script>
 
 <template>
@@ -18,9 +16,9 @@ const tones = ['', 'tile--sun', 'tile--peach', 'tile--ink'] as const
         icon="fa6-solid:heart"
         title="Things I love"
         heading-id="favorites-title"
-        lede="Building, exploring, imagining, and lots of orange!"
+        :lede="profile.ledes.favorites"
       />
-      <ul class="grid">
+      <ul class="grid even-grid">
         <li
           v-for="(f, i) in profile.favorites"
           :key="f.label"
@@ -29,7 +27,7 @@ const tones = ['', 'tile--sun', 'tile--peach', 'tile--ink'] as const
         >
           <span
             class="tile"
-            :class="tones[i % tones.length]"
+            :class="toneAt(i)"
             aria-hidden="true"
           ><Icon :name="f.icon" /></span>
           <span class="label cap">{{ f.label }}</span>
@@ -43,14 +41,6 @@ const tones = ['', 'tile--sun', 'tile--peach', 'tile--ink'] as const
 .grid {
   --cols: 4;
   --gap: clamp(0.85rem, 0.5rem + 1vw, 1.25rem);
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--gap);
-}
-
-.grid > li {
-  width: calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols));
 }
 
 .fav {

@@ -29,13 +29,16 @@ describe('content/tyson.yml', () => {
   })
 
   it('points gallery and profile photos at real files', () => {
-    const photos = [data.avatar, data.familyPhoto, ...data.gallery.map((p: { src: string }) => p.src)]
+    const photos = [data.avatar, data.aboutPhoto, data.familyPhoto, ...data.gallery].map((p: { src: string }) => p.src)
     for (const src of photos) {
       expect(existsSync(resolve(root, 'public', `.${src}`)), src).toBe(true)
     }
   })
 
-  it('has alt text and a caption for every gallery photo', () => {
+  it('has alt text for every photo and a caption for every gallery photo', () => {
+    for (const p of [data.avatar, data.aboutPhoto, data.familyPhoto]) {
+      expect(p.alt?.length).toBeGreaterThan(10)
+    }
     for (const p of data.gallery) {
       expect(p.alt?.length).toBeGreaterThan(10)
       expect(p.caption?.length).toBeGreaterThan(0)

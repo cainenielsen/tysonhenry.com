@@ -52,6 +52,7 @@ const loop = computed(() => [...props.items, ...props.items])
   z-index: 3;
   height: clamp(110px, 8vw + 70px, 150px);
   margin-block: calc(clamp(110px, 8vw + 70px, 150px) / -2);
+  overflow-x: clip; /* the tilted ribbons are wider than the screen */
   pointer-events: none;
 }
 

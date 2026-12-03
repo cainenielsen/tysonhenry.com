@@ -34,8 +34,8 @@ const floaters = [
     <div class="container inner">
       <div class="avatar-wrap">
         <NuxtImg
-          :src="profile.avatar"
-          alt="Tyson smiling with his backpack on"
+          :src="profile.avatar.src"
+          :alt="profile.avatar.alt"
           width="360"
           height="360"
           sizes="240px sm:300px md:360px"

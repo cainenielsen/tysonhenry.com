@@ -57,21 +57,10 @@ const stats = computed(() => [
         </dl>
       </div>
 
-      <figure
-        v-reveal="120"
-        class="photo polaroid"
-      >
-        <NuxtImg
-          src="/images/photos/summit.jpg"
-          alt="Tyson sitting on top of a big granite boulder"
-          width="500"
-          height="500"
-          sizes="xs:90vw md:500px"
-          format="webp"
-          loading="lazy"
-        />
-        <figcaption>King of the rock!</figcaption>
-      </figure>
+      <PolaroidPhoto
+        :photo="profile.aboutPhoto"
+        class="photo"
+      />
     </div>
   </section>
 </template>
@@ -144,18 +133,6 @@ const stats = computed(() => [
   font-family: var(--font-title);
   font-size: var(--step-2);
   line-height: 1;
-}
-
-.photo {
-  margin: 0;
-  rotate: 3deg;
-}
-
-figcaption {
-  padding: 0.8rem 0.2rem 0.2rem;
-  font-family: var(--font-title);
-  font-size: var(--step-1);
-  text-align: center;
 }
 
 @media (max-width: 860px) {
