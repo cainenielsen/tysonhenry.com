@@ -4,6 +4,7 @@ const item = z.object({
   label: z.string(),
   icon: z.string(),
   note: z.string().optional(),
+  tag: z.string().optional(),
 })
 
 export default defineContentConfig({
@@ -21,6 +22,11 @@ export default defineContentConfig({
         home: z.string(),
         about: z.array(z.string()),
         favorites: z.array(item),
+        school: z.object({
+          intro: z.string(),
+          subjects: z.array(item),
+          facts: z.array(item),
+        }),
         adventures: z.array(item),
         growUp: z.array(item),
         family: z.array(item),

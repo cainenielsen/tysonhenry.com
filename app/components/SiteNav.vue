@@ -1,6 +1,7 @@
 <script setup lang="ts">
 const links = [
   { href: '#about', label: 'About', icon: 'fa6-solid:user' },
+  { href: '#school', label: 'School', icon: 'fa6-solid:school' },
   { href: '#favorites', label: 'Favorites', icon: 'fa6-solid:heart' },
   { href: '#adventures', label: 'Adventures', icon: 'fa6-solid:map-location-dot' },
   { href: '#grow-up', label: 'Dreams', icon: 'fa6-solid:rocket' },
@@ -29,7 +30,15 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
       <a
         href="#top"
         class="brand"
-      >Tyson</a>
+      >
+        <img
+          src="/logo.svg"
+          alt=""
+          width="36"
+          height="36"
+        >
+        <span>Tyson</span>
+      </a>
       <ul>
         <li
           v-for="l in links"
@@ -75,6 +84,9 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 }
 
 .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
   font-family: var(--font-title);
   font-size: 1.75rem;
   color: var(--orange-500);
@@ -107,7 +119,7 @@ ul a:hover {
   color: #fff;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 960px) {
   .label {
     display: none;
   }
@@ -117,9 +129,9 @@ ul a:hover {
   }
 }
 
-@media (max-width: 420px) {
-  .brand {
-    font-size: 1.4rem;
+@media (max-width: 480px) {
+  .brand span {
+    display: none;
   }
   ul a {
     padding: 0.45rem;
