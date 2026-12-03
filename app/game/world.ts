@@ -1,0 +1,180 @@
+import { collapseChunk, DX, DY, HALL, mulberry32, OPPOSITE, ROOM, TILES, WALL } from './wfc'
+import type { Rng, Socket, Sockets } from './wfc'
+import { pickTreasure } from './treasures'
+
+/** Cells per chunk side, and floor tiles per cell side */
+export const CHUNK_CELLS = 10
+export const CELL_TILES = 3
+export const CHUNK_TILES = CHUNK_CELLS * CELL_TILES
+
+/** What a single floor tile is */
+export const ROCK = 0
+export const HALL_FLOOR = 1
+export const ROOM_FLOOR = 2
+export type Ground = typeof ROCK | typeof HALL_FLOOR | typeof ROOM_FLOOR
+
+export interface Chunk {
+  cx: number
+  cy: number
+  /** Tile index (into TILES) for every cell */
+  cells: Uint8Array
+  /** Ground for every floor tile */
+  ground: Uint8Array
+  /** Treasure kind by tile index within the chunk */
+  treasure: Map<number, number>
+}
+
+const key = (cx: number, cy: number) => `${cx},${cy}`
+
+/**
+ * Turn one cell's sockets into its 3x3 block of floor tiles.
+ * The middle is open whenever any side is; the middle of each side is open
+ * when that side is; corners only open between two room sides, which makes
+ * rooms wide open and halls one tile wide.
+ */
+export function cellGround(s: Sockets): Ground[] {
+  const rooms = s.filter(x => x === ROOM).length
+  const fill: Ground = rooms >= 2 ? ROOM_FLOOR : HALL_FLOOR
+  const side = (d: number): Ground => (s[d] === WALL ? ROCK : s[d] === HALL ? HALL_FLOOR : fill)
+  const corner = (a: number, b: number): Ground => (s[a] === ROOM && s[b] === ROOM ? ROOM_FLOOR : ROCK)
+  const middle: Ground = s.some(x => x !== WALL) ? fill : ROCK
+  return [
+    corner(0, 3), side(0), corner(0, 1),
+    side(3), middle, side(1),
+    corner(2, 3), side(2), corner(2, 1),
+  ]
+}
+
+export class World {
+  private chunks = new Map<string, Chunk>()
+  private last: Chunk | undefined
+  readonly rng: Rng
+
+  constructor(seed = Math.floor(Math.random() * 2 ** 31)) {
+    this.rng = mulberry32(seed)
+  }
+
+  get size() {
+    return this.chunks.size
+  }
+
+  peek(cx: number, cy: number): Chunk | undefined {
+    return this.chunks.get(key(cx, cy))
+  }
+
+  /** The chunk at chunk coordinates, generating it the first time it is needed */
+  chunk(cx: number, cy: number): Chunk {
+    if (this.last && this.last.cx === cx && this.last.cy === cy) return this.last
+    let c = this.chunks.get(key(cx, cy))
+    if (!c) c = this.generate(cx, cy)
+    this.last = c
+    return c
+  }
+
+  private generate(cx: number, cy: number): Chunk {
+    const N = CHUNK_CELLS
+    // A side of this chunk must match whatever its neighbour already has there
+    const neighbours = [0, 1, 2, 3].map(d => this.peek(cx + DX[d]!, cy + DY[d]!))
+    const cells = collapseChunk(N, this.rng, (side, i): Socket | null => {
+      const nb = neighbours[side]
+      if (!nb) return null
+      const x = side === 1 ? 0 : side === 3 ? N - 1 : i
+      const y = side === 0 ? N - 1 : side === 2 ? 0 : i
+      return TILES[nb.cells[y * N + x]!]!.sockets[OPPOSITE[side]!]!
+    })
+
+    const ground = new Uint8Array(CHUNK_TILES * CHUNK_TILES)
+    for (let cy2 = 0; cy2 < N; cy2++) {
+      for (let cx2 = 0; cx2 < N; cx2++) {
+        const g = cellGround(TILES[cells[cy2 * N + cx2]!]!.sockets)
+        for (let i = 0; i < 9; i++) {
+          const tx = cx2 * CELL_TILES + (i % 3)
+          const ty = cy2 * CELL_TILES + Math.floor(i / 3)
+          ground[ty * CHUNK_TILES + tx] = g[i]!
+        }
+      }
+    }
+
+    // Scatter treasure: rooms hold more than halls
+    const treasure = new Map<number, number>()
+    for (let i = 0; i < ground.length; i++) {
+      const g = ground[i]
+      const chance = g === ROOM_FLOOR ? 0.03 : g === HALL_FLOOR ? 0.012 : 0
+      if (chance && this.rng() < chance) treasure.set(i, pickTreasure(this.rng))
+    }
+
+    const chunk: Chunk = { cx, cy, cells, ground, treasure }
+    this.chunks.set(key(cx, cy), chunk)
+    return chunk
+  }
+
+  private locate(tx: number, ty: number) {
+    const cx = Math.floor(tx / CHUNK_TILES)
+    const cy = Math.floor(ty / CHUNK_TILES)
+    const chunk = this.chunk(cx, cy)
+    const i = (ty - cy * CHUNK_TILES) * CHUNK_TILES + (tx - cx * CHUNK_TILES)
+    return { chunk, i }
+  }
+
+  ground(tx: number, ty: number): Ground {
+    const { chunk, i } = this.locate(tx, ty)
+    return chunk.ground[i] as Ground
+  }
+
+  walkable(tx: number, ty: number): boolean {
+    return this.ground(tx, ty) !== ROCK
+  }
+
+  treasureAt(tx: number, ty: number): number | undefined {
+    const { chunk, i } = this.locate(tx, ty)
+    return chunk.treasure.get(i)
+  }
+
+  /** Remove and return the treasure on a tile, if any */
+  take(tx: number, ty: number): number | undefined {
+    const { chunk, i } = this.locate(tx, ty)
+    const kind = chunk.treasure.get(i)
+    if (kind !== undefined) chunk.treasure.delete(i)
+    return kind
+  }
+
+  /** How many floor tiles can be reached from a tile (stops counting at `limit`) */
+  reach(tx: number, ty: number, limit: number): number {
+    const seen = new Set<string>([`${tx},${ty}`])
+    const queue: [number, number][] = [[tx, ty]]
+    while (queue.length && seen.size < limit) {
+      const [x, y] = queue.shift()!
+      for (let d = 0; d < 4; d++) {
+        const nx = x + DX[d]!
+        const ny = y + DY[d]!
+        const k = `${nx},${ny}`
+        if (!seen.has(k) && this.walkable(nx, ny)) {
+          seen.add(k)
+          queue.push([nx, ny])
+        }
+      }
+    }
+    return Math.min(seen.size, limit)
+  }
+
+  /**
+   * A random floor tile somewhere in the endless maze, inside an area big
+   * enough to explore (never a sealed-off pocket).
+   */
+  spawn(range = 2000): { x: number, y: number } {
+    for (;;) {
+      const cx = Math.floor((this.rng() * 2 - 1) * range)
+      const cy = Math.floor((this.rng() * 2 - 1) * range)
+      const chunk = this.chunk(cx, cy)
+      const floors: number[] = []
+      chunk.ground.forEach((g, i) => g !== ROCK && floors.push(i))
+      if (!floors.length) continue
+      const i = floors[Math.floor(this.rng() * floors.length)]!
+      const x = cx * CHUNK_TILES + (i % CHUNK_TILES)
+      const y = cy * CHUNK_TILES + Math.floor(i / CHUNK_TILES)
+      if (this.reach(x, y, 1500) < 1500) continue
+      chunk.treasure.delete(i)
+      return { x, y }
+    }
+  }
+}

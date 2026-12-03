@@ -37,6 +37,26 @@ defineProps<{ profile: Profile }>()
           <p>{{ d.note }}</p>
         </li>
       </ol>
+
+      <NuxtLink
+        v-reveal
+        to="/maze"
+        class="play sticker sticker--hover"
+      >
+        <span
+          class="tile tile--sun"
+          aria-hidden="true"
+        ><Icon name="fa6-solid:gamepad" /></span>
+        <span class="play-text">
+          <span class="play-kicker cap">Already making games!</span>
+          <span class="play-title cap">Play my Treasure Maze</span>
+          <span class="play-note">An endless dungeon full of treasure. How high can you score?</span>
+        </span>
+        <span
+          class="play-go"
+          aria-hidden="true"
+        ><Icon name="fa6-solid:play" /></span>
+      </NuxtLink>
     </div>
   </section>
 </template>
@@ -115,12 +135,77 @@ p {
   font-weight: 600;
 }
 
+/* Link to the maze game */
+.play {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  max-width: 44rem;
+  margin: clamp(2.5rem, 2rem + 2vw, 3.5rem) auto 0;
+  padding: var(--space-5);
+  background: var(--ink);
+  color: var(--paper);
+  text-decoration: none;
+  rotate: -1deg;
+}
+
+.play .tile {
+  width: 4rem;
+  height: 4rem;
+  font-size: 1.8rem;
+}
+
+.play-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.play-kicker {
+  color: var(--sun);
+  font-size: var(--step--1);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.play-title {
+  font-family: var(--font-title);
+  font-size: var(--step-2);
+  line-height: 1.1;
+}
+
+.play-note {
+  color: var(--orange-200);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.play-go {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 3.25rem;
+  height: 3.25rem;
+  border: var(--border);
+  border-color: var(--paper);
+  border-radius: 50%;
+  background: var(--orange-500);
+  color: var(--white);
+  font-size: 1.1rem;
+}
+
 @media (max-width: 860px) {
   .list {
     grid-template-columns: 1fr;
     max-width: 30rem;
     margin-inline: auto;
     gap: var(--space-7);
+  }
+
+  .play-go {
+    display: none;
   }
 }
 </style>

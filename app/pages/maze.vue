@@ -1,0 +1,410 @@
+<script setup lang="ts">
+import { MazeGame } from '~/game/engine'
+import type { Dir } from '~/game/engine'
+import { TREASURES } from '~/game/treasures'
+
+const config = useRuntimeConfig().public
+const title = 'Treasure Maze: an endless dungeon game by Tyson'
+const description = 'Explore a maze that never ends, built by wave function collapse, and grab as much treasure as you can.'
+
+useSeoMeta({
+  title,
+  description,
+  ogType: 'website',
+  ogSiteName: config.siteName,
+  ogUrl: `${config.siteUrl}/maze`,
+  ogTitle: title,
+  ogDescription: description,
+  ogImage: `${config.siteUrl}/og-image.jpg`,
+  twitterCard: 'summary_large_image',
+})
+useHead({ link: [{ rel: 'canonical', href: `${config.siteUrl}/maze` }] })
+
+const canvas = ref<HTMLCanvasElement>()
+const stage = ref<HTMLElement>()
+const score = ref(0)
+const counts = ref<number[]>(TREASURES.map(() => 0))
+const found = computed(() => counts.value.reduce((a, b) => a + b, 0))
+
+let game: MazeGame | undefined
+let observer: ResizeObserver | undefined
+
+const KEYS: Record<string, Dir> = {
+  ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3,
+  w: 0, d: 1, s: 2, a: 3, W: 0, D: 1, S: 2, A: 3,
+}
+
+const onKeyDown = (e: KeyboardEvent) => {
+  const dir = KEYS[e.key]
+  if (dir === undefined || e.metaKey || e.ctrlKey || e.altKey) return
+  e.preventDefault() // arrows walk instead of scrolling the page
+  game?.press(dir)
+}
+
+const onKeyUp = (e: KeyboardEvent) => {
+  const dir = KEYS[e.key]
+  if (dir !== undefined) game?.release(dir)
+}
+
+const onBlur = () => game?.releaseAll()
+
+function newMaze() {
+  game?.reset()
+  canvas.value?.focus()
+}
+
+onMounted(() => {
+  if (!canvas.value || !stage.value) return
+  game = new MazeGame(canvas.value, (s) => {
+    score.value = s.score
+    counts.value = [...s.counts]
+  })
+  observer = new ResizeObserver(([entry]) => {
+    if (entry) game?.resize(entry.contentRect.width, entry.contentRect.height)
+  })
+  observer.observe(stage.value)
+  game.start()
+  window.addEventListener('keydown', onKeyDown)
+  window.addEventListener('keyup', onKeyUp)
+  window.addEventListener('blur', onBlur)
+})
+
+onBeforeUnmount(() => {
+  game?.stop()
+  observer?.disconnect()
+  window.removeEventListener('keydown', onKeyDown)
+  window.removeEventListener('keyup', onKeyUp)
+  window.removeEventListener('blur', onBlur)
+})
+
+// On-screen arrows for phones and tablets
+const pad = [
+  { dir: 0, icon: 'fa6-solid:arrow-up', label: 'Up', area: 'up' },
+  { dir: 3, icon: 'fa6-solid:arrow-left', label: 'Left', area: 'left' },
+  { dir: 1, icon: 'fa6-solid:arrow-right', label: 'Right', area: 'right' },
+  { dir: 2, icon: 'fa6-solid:arrow-down', label: 'Down', area: 'down' },
+] as const
+</script>
+
+<template>
+  <div class="maze-page dots">
+    <header class="top container">
+      <NuxtLink
+        to="/"
+        class="btn btn--paper back"
+      >
+        <IconLabel icon="fa6-solid:arrow-left">
+          Back home
+        </IconLabel>
+      </NuxtLink>
+      <h1 class="title">
+        Treasure Maze
+      </h1>
+    </header>
+
+    <main class="container layout">
+      <section
+        class="game sticker"
+        aria-label="Maze game"
+      >
+        <div
+          ref="stage"
+          class="stage"
+        >
+          <canvas
+            ref="canvas"
+            tabindex="0"
+            role="img"
+            :aria-label="`Treasure maze. Score ${score}. Use the arrow keys to walk.`"
+          />
+          <div
+            class="dpad"
+            aria-label="Move"
+          >
+            <button
+              v-for="b in pad"
+              :key="b.dir"
+              type="button"
+              :class="`pad-${b.area}`"
+              :aria-label="b.label"
+              @pointerdown.prevent="game?.press(b.dir)"
+              @pointerup="game?.release(b.dir)"
+              @pointerleave="game?.release(b.dir)"
+              @pointercancel="game?.release(b.dir)"
+              @contextmenu.prevent
+            >
+              <Icon :name="b.icon" />
+            </button>
+          </div>
+        </div>
+
+        <div class="bar">
+          <p class="hint">
+            <IconLabel icon="fa6-solid:keyboard">
+              Arrow keys or WASD to walk
+            </IconLabel>
+          </p>
+          <p
+            class="live"
+            aria-live="polite"
+          >
+            <span class="cap">Score <strong>{{ score }}</strong> · {{ found }} found</span>
+          </p>
+          <button
+            type="button"
+            class="btn btn--ink new"
+            @click="newMaze"
+          >
+            <IconLabel icon="fa6-solid:shuffle">
+              New maze
+            </IconLabel>
+          </button>
+        </div>
+      </section>
+
+      <aside
+        class="legend sticker"
+        aria-labelledby="legend-title"
+      >
+        <h2 id="legend-title">
+          Treasure
+        </h2>
+        <p class="legend-note">
+          The maze goes on forever. Rare treasure is worth more!
+        </p>
+        <ul>
+          <li
+            v-for="(t, i) in TREASURES"
+            :key="t.name"
+          >
+            <TreasureIcon
+              :kind="i"
+              :size="28"
+            />
+            <span class="name">{{ t.name }}</span>
+            <span class="value">{{ t.value }}</span>
+            <span
+              class="count"
+              :class="{ got: counts[i] }"
+            >×{{ counts[i] }}</span>
+          </li>
+        </ul>
+      </aside>
+    </main>
+  </div>
+</template>
+
+<style scoped>
+.maze-page {
+  min-height: 100dvh;
+  padding-block: var(--space-5) var(--space-7);
+  background-color: var(--orange-500);
+  background-image: radial-gradient(circle, rgb(124 45 18 / 0.16) 1.6px, transparent 1.8px);
+  background-size: 24px 24px;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  margin-bottom: var(--space-5);
+}
+
+.back {
+  flex-shrink: 0;
+  padding: 0.7rem 1.1rem;
+  white-space: nowrap;
+}
+
+.title {
+  font-size: clamp(2rem, 1.4rem + 2.5vw, 3.2rem);
+  line-height: 1;
+  color: var(--white);
+  -webkit-text-stroke: 0.08em var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0.06em 0.06em 0 var(--ink);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 17rem;
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.game {
+  overflow: hidden;
+  padding: 0;
+}
+
+.stage {
+  position: relative;
+  height: min(68dvh, 640px);
+  min-height: 320px;
+  background: #3b2416;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-top: var(--border);
+}
+
+.hint {
+  color: var(--ink-soft);
+  font-weight: 800;
+}
+
+.live strong {
+  font-family: var(--font-title);
+  font-weight: 400;
+  color: var(--orange-600);
+}
+
+.new {
+  padding: 0.65rem 1.1rem;
+}
+
+/* Arrow pad over the maze's corner: only on touch screens */
+.dpad {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  display: none;
+  grid-template-areas: '. up .' 'left . right' '. down .';
+  grid-template-columns: repeat(3, 3.4rem);
+  grid-template-rows: repeat(3, 3.4rem);
+  gap: 0.25rem;
+  opacity: 0.92;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.dpad button {
+  display: grid;
+  place-items: center;
+  border: var(--border);
+  border-radius: 16px;
+  background: var(--sun);
+  color: var(--ink);
+  font-size: 1.4rem;
+  box-shadow: var(--pop-sm);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dpad button:active {
+  translate: 2px 2px;
+  box-shadow: none;
+}
+
+.pad-up { grid-area: up; }
+.pad-left { grid-area: left; }
+.pad-right { grid-area: right; }
+.pad-down { grid-area: down; }
+
+@media (pointer: coarse) {
+  .dpad {
+    display: grid;
+  }
+
+  .hint {
+    display: none;
+  }
+}
+
+.legend {
+  padding: var(--space-5);
+}
+
+.legend h2 {
+  font-size: var(--step-2);
+}
+
+.legend-note {
+  margin: 0.25rem 0 var(--space-3);
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.legend li {
+  display: grid;
+  grid-template-columns: 28px 1fr auto 2.5rem;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.35rem 0;
+  font-weight: 800;
+  font-size: 0.95rem;
+}
+
+.legend li + li {
+  border-top: 2px dashed var(--orange-200);
+}
+
+.value {
+  color: var(--orange-700);
+  font-family: var(--font-title);
+  font-weight: 400;
+}
+
+.count {
+  color: var(--ink-soft);
+  text-align: right;
+  opacity: 0.5;
+}
+
+.count.got {
+  color: var(--ink);
+  opacity: 1;
+}
+
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .legend ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+    column-gap: var(--space-5);
+  }
+
+  .legend li + li {
+    border-top: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .maze-page {
+    padding-top: var(--space-4);
+  }
+
+  .top {
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+  }
+
+  .back {
+    padding: 0.55rem 0.9rem;
+    font-size: 0.95rem;
+  }
+
+  .stage {
+    height: 64dvh;
+  }
+}
+</style>

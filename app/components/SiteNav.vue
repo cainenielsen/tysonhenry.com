@@ -91,6 +91,15 @@ watch(menuOpen, (open) => {
         </li>
       </ul>
 
+      <NuxtLink
+        to="/maze"
+        class="play"
+      >
+        <IconLabel icon="fa6-solid:gamepad">
+          Play
+        </IconLabel>
+      </NuxtLink>
+
       <button
         type="button"
         class="menu-btn"
@@ -129,6 +138,15 @@ watch(menuOpen, (open) => {
             </a>
           </li>
         </ul>
+        <NuxtLink
+          to="/maze"
+          class="sheet-play"
+          @click="menuOpen = false"
+        >
+          <IconLabel icon="fa6-solid:gamepad">
+            Play my Treasure Maze
+          </IconLabel>
+        </NuxtLink>
       </div>
     </Transition>
   </nav>
@@ -220,6 +238,40 @@ watch(menuOpen, (open) => {
   color: var(--ink);
 }
 
+.play {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.6rem;
+  padding: 0 1rem;
+  border: var(--border);
+  border-radius: 999px;
+  background: var(--orange-500);
+  color: var(--white);
+  font-size: 0.95rem;
+  font-weight: 900;
+  text-decoration: none;
+  box-shadow: var(--pop-sm);
+  transition: translate 0.2s var(--ease-bounce), box-shadow 0.2s var(--ease-bounce);
+}
+
+.play:hover {
+  translate: -1px -1px;
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.sheet-play {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-3);
+  padding: 0.85rem;
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--orange-500);
+  color: var(--white);
+  font-weight: 900;
+  text-decoration: none;
+}
+
 .menu-btn {
   display: none;
   align-items: center;
@@ -304,6 +356,10 @@ watch(menuOpen, (open) => {
 
   .menu-btn {
     display: inline-flex;
+  }
+
+  .play {
+    display: none;
   }
 }
 
