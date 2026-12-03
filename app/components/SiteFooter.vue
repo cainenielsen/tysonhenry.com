@@ -52,6 +52,8 @@ const year = new Date().getFullYear()
   display: inline-flex;
   align-items: center;
   gap: var(--space-3);
+  padding-right: 0.6rem;
+  border-radius: 999px;
   color: var(--white);
   font-family: var(--font-title);
   font-size: var(--step-2);

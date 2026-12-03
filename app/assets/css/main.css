@@ -119,10 +119,12 @@ ul {
   color: var(--ink);
 }
 
+/* Keyboard focus: a "sticker" ring that hugs the element's own shape with no
+   gap. A sun band edged in ink stays visible on cream, orange and ink alike. */
 :focus-visible {
-  outline: 3px solid var(--orange-600);
-  outline-offset: 4px;
-  border-radius: 8px;
+  outline: 3px solid var(--sun);
+  outline-offset: 0;
+  box-shadow: 0 0 0 6px var(--ink);
 }
 
 /* Icons from @nuxt/icon (class set in nuxt.config) */

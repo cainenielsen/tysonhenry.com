@@ -1,19 +1,26 @@
 import { describe, expect, it } from 'vitest'
-import { ENEMY_STEP_MS, enemyTarget, moveEnemies, populate, touching } from '../../app/game/enemies'
+import { ENEMY_STEP_MS, enemyTarget, moveEnemies, onScreen, populate, touching } from '../../app/game/enemies'
 import type { Enemy } from '../../app/game/enemies'
 import { World } from '../../app/game/world'
 import { mulberry32 } from '../../app/game/wfc'
 
+const view = { halfW: 12, halfH: 9 }
+
 describe('enemies', () => {
-  it('spawn on floor, away from the player, up to the target number', () => {
-    const w = new World(11)
-    const { x, y } = w.spawn()
-    const enemies = populate(w, [], x, y, 8, w.rng)
-    expect(enemies.length).toBeGreaterThan(0)
-    expect(enemies.length).toBeLessThanOrEqual(8)
-    for (const e of enemies) {
-      expect(w.walkable(e.x, e.y)).toBe(true)
-      expect(Math.hypot(e.x - x, e.y - y)).toBeGreaterThanOrEqual(7)
+  it('spawn on floor, only off screen, up to the target number', () => {
+    for (const seed of [11, 12, 13, 14]) {
+      const w = new World(seed)
+      const { x, y } = w.spawn()
+      let enemies = populate(w, [], x, y, 8, w.rng, view)
+      expect(enemies.length).toBe(8)
+      for (const e of enemies) {
+        expect(w.walkable(e.x, e.y)).toBe(true)
+        expect(onScreen(e.x, e.y, x, y, view)).toBe(false)
+      }
+      // Topping up later (some squashed, some still around) also stays off screen
+      const kept = enemies.slice(0, 3)
+      enemies = populate(w, kept, x, y, 12, w.rng, view)
+      for (const e of enemies.slice(3)) expect(onScreen(e.x, e.y, x, y, view)).toBe(false)
     }
   })
 
@@ -21,7 +28,7 @@ describe('enemies', () => {
     const w = new World(3)
     const { x, y } = w.spawn()
     const rng = mulberry32(1)
-    const enemies = populate(w, [], x, y, 18, w.rng)
+    const enemies = populate(w, [], x, y, 18, w.rng, view)
     const held = (list: Enemy[], skip: Enemy) => new Set(list.filter(o => o !== skip)
       .flatMap(o => [`${o.x},${o.y}`, `${o.fromX},${o.fromY}`]))
     for (let i = 0; i < 2000; i++) {

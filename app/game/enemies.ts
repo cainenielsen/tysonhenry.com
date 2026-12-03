@@ -5,10 +5,19 @@ import type { Rng } from './wfc'
 /** Time an enemy takes to cross one tile (the player takes 115ms, so you can outrun them) */
 export const ENEMY_STEP_MS = 240
 
-/** Enemies live in a box around the player; outside it they vanish and new ones appear */
-const SPAWN_MIN = 8
-const SPAWN_MAX = 20
-const DESPAWN = 30
+/**
+ * New enemies appear just outside the visible area (never on screen), up to
+ * SPAWN_BAND tiles beyond its edge. Ones that drift further than DESPAWN_BAND
+ * tiles past the edge are removed.
+ */
+const SPAWN_BAND = 8
+const DESPAWN_BAND = 14
+
+/** Half the visible area, in tiles, measured from the player */
+export interface View {
+  halfW: number
+  halfH: number
+}
 
 export interface Enemy {
   x: number
@@ -83,18 +92,25 @@ export function moveEnemies(world: World, enemies: Enemy[], dt: number, rng: Rng
   }
 }
 
+/** True when a tile is inside the visible area (plus one tile, for enemies mid-step at the edge) */
+export function onScreen(x: number, y: number, px: number, py: number, view: View): boolean {
+  return Math.abs(x - px) <= view.halfW + 1 && Math.abs(y - py) <= view.halfH + 1
+}
+
 /**
- * Remove enemies that are far away and top the numbers back up with new ones
- * at a random spot out of reach (never right next to the player).
+ * Remove enemies that are far off screen and top the numbers back up with new
+ * ones at random spots just outside the view, so nothing ever pops into sight.
  */
-export function populate(world: World, enemies: Enemy[], px: number, py: number, target: number, rng: Rng): Enemy[] {
-  const near = enemies.filter(e => Math.max(Math.abs(e.x - px), Math.abs(e.y - py)) <= DESPAWN)
+export function populate(world: World, enemies: Enemy[], px: number, py: number, target: number, rng: Rng, view: View): Enemy[] {
+  const near = enemies.filter(e =>
+    Math.abs(e.x - px) <= view.halfW + DESPAWN_BAND && Math.abs(e.y - py) <= view.halfH + DESPAWN_BAND)
   const taken = occupied(near)
-  for (let tries = 0; near.length < target && tries < 60; tries++) {
-    const ring = SPAWN_MIN + rng() * (SPAWN_MAX - SPAWN_MIN)
-    const angle = rng() * Math.PI * 2
-    const x = Math.round(px + Math.cos(angle) * ring)
-    const y = Math.round(py + Math.sin(angle) * ring)
+  const reachX = Math.ceil(view.halfW) + 1 + SPAWN_BAND
+  const reachY = Math.ceil(view.halfH) + 1 + SPAWN_BAND
+  for (let tries = 0; near.length < target && tries < 80; tries++) {
+    const x = px + Math.round((rng() * 2 - 1) * reachX)
+    const y = py + Math.round((rng() * 2 - 1) * reachY)
+    if (onScreen(x, y, px, py, view)) continue
     if (!world.walkable(x, y)) continue
     if (taken.has(tileKey(x, y))) continue
     taken.add(tileKey(x, y))

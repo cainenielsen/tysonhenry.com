@@ -185,6 +185,7 @@ const pad = [
             :aria-label="`Treasure maze. Score ${score}. Use the arrow keys to walk.`"
           />
           <div
+            v-show="phase === 'playing'"
             class="dpad"
             aria-label="Move"
           >

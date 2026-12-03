@@ -2,7 +2,7 @@ import { CHUNK_TILES, HALL_FLOOR, ROCK, World } from './world'
 import { drawTreasure, GOLDEN_KIND, TREASURES } from './treasures'
 import { DX, DY } from './wfc'
 import { enemyPos, enemyTarget, moveEnemies, populate, touching } from './enemies'
-import type { Enemy } from './enemies'
+import type { Enemy, View } from './enemies'
 
 /** 0 north, 1 east, 2 south, 3 west (same order as the maze sides) */
 export type Dir = 0 | 1 | 2 | 3
@@ -105,7 +105,7 @@ export class MazeGame {
     this.popups = []
     this.held = []
     this.goldenLeft = 0
-    this.enemies = populate(this.world, [], x, y, enemyTarget(0), this.world.rng)
+    this.enemies = populate(this.world, [], x, y, enemyTarget(0), this.world.rng, this.view())
     this.state = { score: 0, counts: TREASURES.map(() => 0) }
     this.events.onChange?.(this.state)
     this.setPhase('ready')
@@ -159,6 +159,12 @@ export class MazeGame {
     this.tile = Math.max(16, Math.min(32, Math.floor(Math.min(width, height) / 17)))
   }
 
+  /** Half the visible area in tiles (a typical size before the first resize) */
+  private view(): View {
+    if (!this.width) return { halfW: 14, halfH: 10 }
+    return { halfW: this.width / 2 / this.tile, halfH: this.height / 2 / this.tile }
+  }
+
   /** Arrow held down: the most recent one wins */
   press(dir: Dir) {
     if (this.phase !== 'playing') return
@@ -187,7 +193,7 @@ export class MazeGame {
     this.populateIn -= dt
     if (this.populateIn <= 0) {
       this.populateIn = 400
-      this.enemies = populate(this.world, this.enemies, this.px, this.py, enemyTarget(this.state.score), this.world.rng)
+      this.enemies = populate(this.world, this.enemies, this.px, this.py, enemyTarget(this.state.score), this.world.rng, this.view())
       // Forget the floor of far-away chunks so long games never run out of memory
       this.world.trim(this.px, this.py)
     }

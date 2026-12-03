@@ -191,6 +191,7 @@ watch(menuOpen, (open) => {
   align-items: center;
   gap: 0.55rem;
   padding-right: 0.4rem;
+  border-radius: 999px;
   font-family: var(--font-title);
   font-size: 1.7rem;
   line-height: 1;
