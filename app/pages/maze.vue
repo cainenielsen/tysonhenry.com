@@ -75,7 +75,7 @@ function newMaze() {
 
 onMounted(() => {
   if (!canvas.value || !stage.value) return
-  audio = new GameAudio('/audio/music.mp3', '/audio/coin.mp3')
+  audio = new GameAudio('/audio/music.mp3', '/audio/coin.mp3?v=1')
   soundOn.value = !audio.muted
   game = new MazeGame(
     canvas.value,
