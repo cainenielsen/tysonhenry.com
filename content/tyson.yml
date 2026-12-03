@@ -1,0 +1,62 @@
+# Everything shown on tysonnielsen.com lives in this file.
+# Edit it, commit, and push to main — GitHub Actions rebuilds the site.
+# Gallery tiles: add `wide: true` / `tall: true` to make a photo span 2 columns / rows,
+# and `position: center 30%` to choose which part of a cropped photo shows.
+# Icons: any Font Awesome 6 free icon, written as fa6-solid:<name>,
+# fa6-regular:<name> or fa6-brands:<name>. Browse: https://icones.js.org/collection/fa6-solid
+
+name: Tyson Nielsen
+tagline: Builder, explorer, game maker & animal saver
+avatar: /images/photos/avatar.jpg
+
+# Age is worked out from these (no exact birthday is published).
+birthYear: 2018
+birthMonth: 6
+grade: 3rd grade  # remember to bump this each school year!
+home: Utah
+
+about:
+  - Hi, I'm Tyson! I'm 8 years old and I love building things, exploring outside, and using my imagination.
+  - I'm always dreaming up new games, building with LEGO, or playing Minecraft. When I'm not inventing something, you can find me climbing rocks, hiking, riding my bike, or hanging out with my friends.
+
+favorites:
+  - { label: LEGO, icon: fa6-solid:cubes }
+  - { label: Minecraft, icon: fa6-solid:cube }
+  - { label: Making games, icon: fa6-solid:gamepad }
+  - { label: Toys, icon: fa6-solid:robot }
+  - { label: Art stuff, icon: fa6-solid:palette }
+  - { label: Imagination, icon: fa6-solid:wand-magic-sparkles }
+  - { label: Hiking, icon: fa6-solid:person-hiking }
+  - { label: Climbing, icon: fa6-solid:mountain }
+  - { label: Nature, icon: fa6-solid:tree }
+  - { label: Animals, icon: fa6-solid:paw }
+  - { label: Riding my bike, icon: fa6-solid:person-biking }
+  - { label: Indoor playgrounds, icon: fa6-solid:child-reaching }
+  - { label: Playing with friends, icon: fa6-solid:user-group }
+
+adventures:
+  - { label: Family cruise, icon: fa6-solid:ship, note: Sailed the open sea with my family }
+  - { label: Boston, icon: fa6-solid:landmark, note: Explored a city full of history }
+  - { label: Seattle, icon: fa6-solid:city, note: Checked out the Pacific Northwest }
+
+growUp:
+  - { label: Game maker, icon: fa6-solid:gamepad, note: Making games that everyone wants to play }
+  - { label: Toy maker, icon: fa6-solid:puzzle-piece, note: Inventing the coolest toys ever }
+  - { label: Animal rescuer, icon: fa6-solid:hand-holding-heart, note: Saving animals that are in danger }
+
+family:
+  - { label: Mom, icon: fa6-solid:heart, note: Rebekah }
+  - { label: Dad, icon: fa6-solid:face-smile, note: Caine }
+  - { label: Lola, icon: fa6-solid:dog, note: My dog }
+  - { label: Bruno, icon: fa6-solid:cat, note: My cat }
+  - { label: Gena, icon: fa6-solid:cat, note: My other cat }
+familyPhoto: /images/photos/family-selfie.jpg
+
+gallery:
+  - { src: /images/photos/backpack-ready.jpg, alt: Tyson smiling in the front yard wearing his backpack, caption: Backpack on and ready to go!, tall: true }
+  - { src: /images/photos/summit.jpg, alt: Tyson sitting on top of a big granite boulder at sunset, caption: King of the rock }
+  - { src: /images/photos/ring-bearer.jpg, alt: Tyson in a tuxedo and sunglasses as the ring bearer at a wedding, caption: Ring bearer — looking sharp!, wide: true, tall: true }
+  - { src: /images/photos/explorer.jpg, alt: Tyson in red pajamas looking through a cardboard telescope, caption: On the lookout, tall: true }
+  - { src: /images/photos/get-lost.jpg, alt: Tyson poking his face through a cactus photo board that says Get Lost, caption: Get lost! }
+  - { src: /images/photos/buried-in-corn.jpg, alt: Tyson buried up to his shoulders in a corn pit, laughing, caption: Buried in the corn pit }
+  - { src: /images/photos/corn-pit.jpg, alt: Tyson lying in a corn pit with a big grin, caption: Corn pit swimming }
