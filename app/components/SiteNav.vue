@@ -107,8 +107,8 @@ ul a {
   gap: 0.4rem;
   padding: 0.45rem 0.8rem;
   border-radius: 999px;
-  color: var(--ink);
-  font-weight: 700;
+  color: var(--orange-800);
+  font-weight: 800;
   text-decoration: none;
   font-size: 0.95rem;
   transition: background 0.2s ease, color 0.2s ease;

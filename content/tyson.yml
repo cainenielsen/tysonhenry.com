@@ -43,12 +43,12 @@ school:
   intro: I'm in 3rd grade this year! I love learning how things move, putting on a show in drama class, and running around at recess.
   subjects:
     - { label: Motion & force, icon: fa6-solid:atom, note: "Physics is the coolest — how things push, pull and fly" }
-    - { label: Math, icon: fa6-solid:calculator, note: "Numbers, puzzles and problem solving" }
     - { label: Grammar, icon: fa6-solid:spell-check, note: "Building awesome sentences" }
     - { label: PE, icon: fa6-solid:person-running, note: "Running, jumping and games — I love it!" }
+    - { label: Art class, icon: fa6-solid:palette, note: "Drawing, painting and making cool creations" }
     - { label: Drama class, icon: fa6-solid:masks-theater, note: "Acting, pretending and being on stage" }
   facts:
-    - { label: At recess, icon: fa6-solid:bolt, note: "Playing tag, swinging super high and doing parkour" }
+    - { label: At recess, icon: fa6-solid:bolt, note: "Tag, swinging high and parkour" }
     - { label: Best friend, icon: fa6-solid:user-group, note: "Oliver!" }
     - { label: Favorite books, icon: fa6-solid:book-open, note: "Who Would Win? and Fly Guy" }
     - { label: Lunch time, icon: fa6-solid:utensils, note: "I love all food… except olives!" }
@@ -65,8 +65,8 @@ growUp:
   - { label: Animal rescuer, icon: fa6-solid:hand-holding-heart, note: "Saving animals that are in danger" }
 
 family:
-  - { label: Mom, tag: Rebekah, icon: fa6-solid:heart, note: "My show-watching buddy — we love binging shows together" }
-  - { label: Dad, tag: Caine, icon: fa6-solid:dice, note: "My game partner — we play games and go on drives to new places" }
+  - { label: Rebekah, tag: Mom, icon: fa6-solid:heart, note: "My show-watching buddy — we love binging shows together" }
+  - { label: Caine, tag: Dad, icon: fa6-solid:dice, note: "My game partner — we play games and go on drives to new places" }
   - { label: Lola, tag: Dog, icon: fa6-solid:dog, note: "A fluffy Australian Shepherd with endless energy" }
   - { label: Bruno, tag: Cat, icon: fa6-solid:cat, note: "Big, black, chonky and very mysterious" }
   - { label: Gena, tag: Cat, icon: fa6-solid:cat, note: "Small, cute and super quiet" }

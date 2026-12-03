@@ -180,8 +180,10 @@ useSeoMeta({
                 class="sf-icon"
                 aria-hidden="true"
               ><Icon :name="f.icon" /></span>
-              <span class="sf-label">{{ f.label }}</span>
-              <span class="sf-note">{{ f.note }}</span>
+              <span class="sf-text">
+                <span class="sf-label">{{ f.label }}</span>
+                <span class="sf-note">{{ f.note }}</span>
+              </span>
             </li>
           </ul>
         </div>
@@ -514,11 +516,9 @@ useSeoMeta({
 }
 
 .school-facts li {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-rows: auto auto;
-  column-gap: var(--space-4);
+  display: flex;
   align-items: center;
+  gap: var(--space-4);
   padding: var(--space-5);
   border-radius: var(--radius);
   background: var(--ink);
@@ -527,7 +527,7 @@ useSeoMeta({
 }
 
 .sf-icon {
-  grid-row: span 2;
+  flex-shrink: 0;
   display: grid;
   place-items: center;
   width: 3rem;
@@ -538,7 +538,15 @@ useSeoMeta({
   font-size: 1.3rem;
 }
 
+.sf-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.2rem;
+}
+
 .sf-label {
+  line-height: 1.2;
   font-size: var(--step--1);
   font-weight: 800;
   letter-spacing: 0.08em;

@@ -80,6 +80,12 @@ export default defineNuxtConfig({
     },
   },
 
+  // In dev, load any icon not yet in the client bundle from the local server
+  // (the static build bundles every icon, so it never needs this).
+  $development: {
+    icon: { provider: 'server' },
+  },
+
   image: {
     quality: 80,
     format: ['webp'],
