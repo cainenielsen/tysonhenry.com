@@ -1,37 +1,47 @@
 <script setup lang="ts">
-interface Photo {
-  src: string
-  alt: string
-  caption: string
-  wide?: boolean
-  tall?: boolean
-  position?: string
-}
+import type { GalleryPhoto } from '~/composables/useProfile'
 
-const props = defineProps<{ photos: Photo[] }>()
+const props = defineProps<{ photos: GalleryPhoto[] }>()
 
-const dialog = ref<HTMLDialogElement | null>(null)
+const dialog = useTemplateRef<HTMLDialogElement>('dialog')
 const current = ref(0)
-const active = computed(() => props.photos[current.value]!)
+const active = computed(() => props.photos[current.value])
 
 function open(i: number) {
   current.value = i
   dialog.value?.showModal()
 }
+
 function close() {
   dialog.value?.close()
 }
+
 function step(dir: number) {
   const n = props.photos.length
   current.value = (current.value + dir + n) % n
 }
+
 function onKey(e: KeyboardEvent) {
   if (e.key === 'ArrowRight') step(1)
   if (e.key === 'ArrowLeft') step(-1)
 }
-// Click on the backdrop (outside the figure) closes the lightbox
+
+// Click on the backdrop (outside the photo) closes the viewer
 function onDialogClick(e: MouseEvent) {
   if (e.target === dialog.value) close()
+}
+
+// Swipe left/right on touch screens
+let touchX: number | null = null
+function onTouchStart(e: TouchEvent) {
+  touchX = e.touches[0]?.clientX ?? null
+}
+function onTouchEnd(e: TouchEvent) {
+  const endX = e.changedTouches[0]?.clientX
+  if (touchX === null || endX === undefined) return
+  const dx = endX - touchX
+  if (Math.abs(dx) > 40) step(dx < 0 ? 1 : -1)
+  touchX = null
 }
 </script>
 
@@ -41,6 +51,7 @@ function onDialogClick(e: MouseEvent) {
       <li
         v-for="(p, i) in photos"
         :key="p.src"
+        v-reveal="(i % 4) * 70"
         :class="{ wide: p.wide, tall: p.tall }"
       >
         <button
@@ -53,11 +64,11 @@ function onDialogClick(e: MouseEvent) {
             :src="p.src"
             :alt="p.alt"
             :style="p.position ? { objectPosition: p.position } : undefined"
-            sizes="xs:50vw md:400px"
+            sizes="xs:50vw md:560px"
             format="webp"
             loading="lazy"
           />
-          <span class="caption">{{ p.caption }}</span>
+          <span class="caption"><span class="cap">{{ p.caption }}</span></span>
         </button>
       </li>
     </ul>
@@ -68,14 +79,20 @@ function onDialogClick(e: MouseEvent) {
       aria-label="Photo viewer"
       @click="onDialogClick"
       @keydown="onKey"
+      @touchstart.passive="onTouchStart"
+      @touchend="onTouchEnd"
     >
-      <figure>
-        <!-- plain img: only images rendered at build time get optimized copies -->
+      <figure v-if="active">
+        <!-- Plain <img>: only images rendered at build time get optimized copies -->
         <img
+          :key="active.src"
           :src="active.src"
           :alt="active.alt"
         >
-        <figcaption>{{ active.caption }}</figcaption>
+        <figcaption>
+          <span class="cap">{{ active.caption }}</span>
+          <span class="count">{{ current + 1 }} / {{ photos.length }}</span>
+        </figcaption>
       </figure>
       <button
         type="button"
@@ -107,14 +124,11 @@ function onDialogClick(e: MouseEvent) {
 
 <style scoped>
 .gallery {
-  list-style: none;
-  margin: 0;
-  padding: 0;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  grid-auto-rows: 240px;
+  grid-auto-rows: clamp(170px, 12vw + 80px, 250px);
   grid-auto-flow: dense;
-  gap: 1rem;
+  gap: clamp(0.85rem, 0.5rem + 1vw, 1.5rem);
 }
 
 .gallery .wide {
@@ -127,39 +141,55 @@ function onDialogClick(e: MouseEvent) {
 
 .thumb {
   position: relative;
+  display: block;
   width: 100%;
   height: 100%;
   padding: 0;
-  border: 0;
-  border-radius: var(--radius);
   overflow: hidden;
-  cursor: zoom-in;
+  border: var(--border);
+  border-radius: var(--radius);
   background: var(--orange-100);
-  box-shadow: var(--shadow);
+  box-shadow: var(--pop);
+  cursor: zoom-in;
+  transition: transform 0.25s var(--ease-bounce), box-shadow 0.25s var(--ease-bounce);
+}
+
+.gallery li:nth-child(odd) .thumb:hover {
+  transform: translate(-3px, -3px) rotate(-1deg);
+}
+
+.gallery li:nth-child(even) .thumb:hover {
+  transform: translate(-3px, -3px) rotate(1deg);
+}
+
+.thumb:hover {
+  box-shadow: var(--pop-lg);
 }
 
 .thumb img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.4s ease;
+  transition: transform 0.5s var(--ease-out);
 }
 
-.thumb:hover img,
-.thumb:focus-visible img {
-  transform: scale(1.06);
+.thumb:hover img {
+  transform: scale(1.05);
 }
 
 .caption {
   position: absolute;
-  inset: auto 0 0;
-  padding: 2.5rem 1rem 0.85rem;
+  left: 0.75rem;
+  bottom: 0.75rem;
+  max-width: calc(100% - 1.5rem);
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--sun);
+  color: var(--ink);
+  font: 900 0.9rem/1.1 var(--font-body);
   text-align: left;
-  color: #fff;
-  font-family: var(--font-body);
-  font-weight: 800;
-  font-size: 1rem;
-  background: linear-gradient(transparent, rgb(43 29 20 / 0.8));
+  rotate: -2deg;
 }
 
 @media (max-width: 860px) {
@@ -168,18 +198,17 @@ function onDialogClick(e: MouseEvent) {
   }
 }
 
-@media (max-width: 560px) {
-  .gallery {
-    grid-template-columns: 1fr 1fr;
-    grid-auto-rows: 170px;
-  }
+@media (max-width: 480px) {
   .caption {
-    font-size: 0.85rem;
-    padding: 2rem 0.7rem 0.6rem;
+    left: 0.5rem;
+    bottom: 0.5rem;
+    max-width: calc(100% - 1rem);
+    padding: 0.35rem 0.55rem;
+    font-size: 0.75rem;
   }
 }
 
-/* Lightbox */
+/* ----- Lightbox ----- */
 .lightbox {
   width: 100vw;
   height: 100dvh;
@@ -195,55 +224,72 @@ function onDialogClick(e: MouseEvent) {
 .lightbox[open] {
   display: grid;
   place-items: center;
+  animation: pop-in 0.25s var(--ease-bounce);
+}
+
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.94); }
 }
 
 .lightbox::backdrop {
-  background: rgb(43 29 20 / 0.92);
+  background: rgb(42 26 16 / 0.92);
 }
 
 figure {
-  margin: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.75rem;
+  gap: 1rem;
+  margin: 0;
   pointer-events: none;
 }
 
 figure img {
-  max-width: min(92vw, 1200px);
-  max-height: 80dvh;
+  max-width: min(92vw, 1100px);
+  max-height: 76dvh;
   width: auto;
   height: auto;
-  border-radius: 16px;
-  border: 5px solid #fff;
+  border: 6px solid var(--white);
+  border-radius: var(--radius);
+  box-shadow: 10px 10px 0 var(--orange-500);
   pointer-events: auto;
 }
 
 figcaption {
-  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  color: var(--white);
   font-family: var(--font-title);
-  font-size: 1.6rem;
-  text-align: center;
+  font-size: clamp(1.3rem, 1rem + 1vw, 1.8rem);
+}
+
+.count {
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  background: var(--orange-500);
+  color: var(--ink);
+  font: 900 0.85rem/1 var(--font-body);
 }
 
 .lb-btn {
   position: fixed;
   display: grid;
   place-items: center;
-  width: 3rem;
-  height: 3rem;
+  width: 3.25rem;
+  height: 3.25rem;
+  border: var(--border);
   border-radius: 50%;
-  border: 0;
-  background: var(--orange-500);
-  color: #fff;
-  font-size: 1.25rem;
+  background: var(--sun);
+  color: var(--ink);
+  font-size: 1.3rem;
+  box-shadow: 4px 4px 0 var(--orange-500);
   cursor: pointer;
-  box-shadow: 0 6px 18px rgb(0 0 0 / 0.35);
+  transition: transform 0.2s var(--ease-bounce);
 }
 
 .lb-btn:hover {
-  background: var(--orange-600);
+  transform: scale(1.08);
 }
 
 .close {
@@ -251,24 +297,38 @@ figcaption {
   right: 1rem;
 }
 
-.prev {
-  left: 1rem;
+.prev,
+.next {
   top: 50%;
   translate: 0 -50%;
+}
+
+.prev {
+  left: 1rem;
 }
 
 .next {
   right: 1rem;
-  top: 50%;
-  translate: 0 -50%;
 }
 
-@media (max-width: 560px) {
+@media (max-width: 600px) {
   .prev,
   .next {
     top: auto;
-    bottom: 1rem;
+    bottom: 1.25rem;
     translate: none;
+  }
+
+  .prev {
+    left: calc(50% - 4rem);
+  }
+
+  .next {
+    right: calc(50% - 4rem);
+  }
+
+  figure {
+    margin-bottom: 4rem;
   }
 }
 </style>

@@ -1,12 +1,20 @@
 {
-  "name": "w",
+  "name": "tysonnielsen.com",
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "nuxt build",
     "dev": "nuxt dev",
+    "build": "nuxt generate",
     "generate": "nuxt generate",
-    "preview": "nuxt preview"
+    "preview": "npx serve .output/public",
+    "postinstall": "nuxt prepare",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "typecheck": "nuxt typecheck",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "npm run lint && npm run typecheck && npm test",
+    "lighthouse": "npx lighthouse https://tysonnielsen.com --view --preset=desktop && npx lighthouse https://tysonnielsen.com --view"
   },
   "dependencies": {
     "@nuxt/a11y": "^1.0.0-alpha.1",
@@ -30,6 +38,11 @@
   "devDependencies": {
     "@iconify-json/fa6-brands": "^1.2.6",
     "@iconify-json/fa6-regular": "^1.2.4",
-    "@iconify-json/fa6-solid": "^1.2.4"
+    "@iconify-json/fa6-solid": "^1.2.4",
+    "@vue/test-utils": "^2.6.0",
+    "happy-dom": "^21.0.4",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.3.14",
+    "yaml": "^2.9.1"
   }
 }

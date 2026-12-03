@@ -1,8 +1,11 @@
 /* ==========================================================================
-   Design tokens
+   Tyson's site: "sticker book" design system
+   Chunky ink outlines, hard offset shadows, warm orange everything.
    ========================================================================== */
+
+/* ---------- Tokens ---------- */
 :root {
-  /* Orange palette (favorite color!) */
+  /* Orange (favorite color!) */
   --orange-50: #fff7ed;
   --orange-100: #ffedd5;
   --orange-200: #fed7aa;
@@ -12,26 +15,27 @@
   --orange-600: #ea580c;
   --orange-700: #c2410c;
   --orange-800: #9a3412;
+  --orange-900: #7c2d12;
 
-  /* Supporting colors */
-  --sun: #fbbf24;
+  /* Supporting */
+  --sun: #fcd34d;
+  --sun-soft: #fef3c7;
   --ink: #2a1a10;
-  --ink-soft: #6b5546;
-  --ink-faint: #a08b7c;
-  --paper: #fffbf6;
-  --paper-warm: #fff4e8;
-  --card: #ffffff;
-  --line: #f6e3d2;
+  --ink-2: #4a3326;
+  --ink-soft: #6b5243;
+  --paper: #fffbf5;
+  --paper-2: #fff3e4;
+  --white: #fff;
 
   /* Type */
-  --font-title: 'Lilita One', 'Arial Rounded MT Bold', system-ui, sans-serif;
+  --font-title: 'Lilita One', 'Arial Rounded MT Bold', 'Trebuchet MS', system-ui, sans-serif;
   --font-body: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --step--1: 0.875rem;
   --step-0: 1.0625rem;
   --step-1: 1.25rem;
   --step-2: 1.5rem;
-  --step-3: clamp(2.1rem, 1.6rem + 2.2vw, 3rem);
-  --step-hero: clamp(3.4rem, 1.8rem + 8vw, 7rem);
+  --step-3: clamp(2.25rem, 1.7rem + 2.4vw, 3.4rem);
+  --step-hero: clamp(3.6rem, 1.6rem + 9vw, 8rem);
 
   /* Space */
   --space-1: 0.25rem;
@@ -41,22 +45,23 @@
   --space-5: 1.5rem;
   --space-6: 2rem;
   --space-7: 3rem;
-  --space-8: 4rem;
-  --section-y: clamp(4rem, 3rem + 5vw, 7rem);
+  --space-8: 4.5rem;
+  --section-y: clamp(4.5rem, 3rem + 6vw, 8rem);
 
-  /* Shape + depth */
+  /* Sticker look */
+  --stroke: 3px;
+  --border: var(--stroke) solid var(--ink);
+  --pop-sm: 3px 3px 0 var(--ink);
+  --pop: 6px 6px 0 var(--ink);
+  --pop-lg: 10px 10px 0 var(--ink);
   --radius-sm: 12px;
   --radius: 20px;
   --radius-lg: 28px;
-  --shadow-sm: 0 2px 6px -2px rgb(154 52 18 / 0.12);
-  --shadow: 0 12px 28px -14px rgb(154 52 18 / 0.35);
-  --shadow-lg: 0 24px 48px -20px rgb(154 52 18 / 0.45);
-  --ease: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* ==========================================================================
-   Base
-   ========================================================================== */
+/* ---------- Base ---------- */
 *,
 *::before,
 *::after {
@@ -65,8 +70,9 @@
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 5rem;
+  scroll-padding-top: 6rem;
   -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
@@ -77,16 +83,18 @@ body {
   color: var(--ink);
   background: var(--paper);
   -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
+  overflow-x: clip;
 }
 
-img {
-  max-width: 100%;
+img,
+svg {
   display: block;
+  max-width: 100%;
 }
 
 a {
   color: var(--orange-700);
+  text-underline-offset: 0.2em;
 }
 
 h1,
@@ -105,98 +113,191 @@ p {
   text-wrap: pretty;
 }
 
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 ::selection {
-  background: var(--orange-200);
+  background: var(--sun);
   color: var(--ink);
 }
 
 :focus-visible {
-  outline: 3px solid var(--orange-500);
-  outline-offset: 3px;
-  border-radius: 6px;
+  outline: 3px solid var(--orange-600);
+  outline-offset: 4px;
+  border-radius: 8px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-  *,
-  *::before,
-  *::after {
-    animation: none !important;
-    transition: none !important;
-  }
+/* Icons from @nuxt/icon (class set in nuxt.config) */
+.icon {
+  display: inline-block;
+  flex-shrink: 0;
+  width: auto;
+  height: 1em;
+  vertical-align: -0.125em;
 }
 
-/* ==========================================================================
-   Layout helpers
-   ========================================================================== */
+/* Text that sits next to an icon: trim to cap height so flex centering
+   lines the icon up with the letters, not the line box. */
+.cap {
+  text-box: trim-both cap alphabetic;
+}
+
+/* ---------- Layout ---------- */
 .container {
-  width: min(1120px, 100% - 2.5rem);
+  width: min(1140px, 100% - 2.5rem);
   margin-inline: auto;
 }
 
 .section {
+  position: relative;
   padding-block: var(--section-y);
 }
 
-.section--tinted {
-  background:
-    radial-gradient(circle, rgb(249 115 22 / 0.09) 1.5px, transparent 1.6px) 0 0 / 22px 22px,
-    var(--paper-warm);
+.section--paper2 {
+  background: var(--paper-2);
 }
 
-.card {
-  background: var(--card);
+.dots {
+  background-image: radial-gradient(circle, rgb(154 52 18 / 0.13) 1.6px, transparent 1.8px);
+  background-size: 24px 24px;
+}
+
+/* ---------- Sticker primitives ---------- */
+.sticker {
+  background: var(--white);
+  border: var(--border);
   border-radius: var(--radius);
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow-sm), var(--shadow);
+  box-shadow: var(--pop);
 }
 
-.photo-frame {
-  border-radius: var(--radius-lg);
-  border: 6px solid #fff;
-  box-shadow: var(--shadow-lg);
+.sticker--hover {
+  transition: transform 0.25s var(--ease-bounce), box-shadow 0.25s var(--ease-bounce);
 }
 
-/* Buttons */
+.sticker--hover:hover {
+  transform: translate(-3px, -3px) rotate(-0.6deg);
+  box-shadow: var(--pop-lg);
+}
+
+/* Photo with a white frame and a strip of tape */
+.polaroid {
+  position: relative;
+  padding: 10px;
+  background: var(--white);
+  border: var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--pop-lg);
+}
+
+.polaroid img {
+  width: 100%;
+  height: auto;
+  border-radius: calc(var(--radius) - 8px);
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+
+.polaroid::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: -16px;
+  left: 50%;
+  width: 110px;
+  height: 32px;
+  translate: -50% 0;
+  rotate: -4deg;
+  background: rgb(252 211 77 / 0.85);
+  border: 2px solid rgb(42 26 16 / 0.15);
+  border-radius: 4px;
+}
+
+/* Rotating accent tiles for icons */
+.tile {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 3.25rem;
+  height: 3.25rem;
+  border: var(--border);
+  border-radius: 16px;
+  font-size: 1.35rem;
+  line-height: 1;
+  background: var(--orange-500);
+  color: var(--white);
+  box-shadow: var(--pop-sm);
+}
+
+.tile--sun {
+  background: var(--sun);
+  color: var(--ink);
+}
+
+.tile--peach {
+  background: var(--orange-200);
+  color: var(--orange-900);
+}
+
+.tile--ink {
+  background: var(--ink);
+  color: var(--orange-400);
+}
+
+/* ---------- Buttons ---------- */
 .btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
-  padding: 0.8rem 1.4rem;
+  gap: 0.6rem;
+  padding: 0.95rem 1.5rem;
+  border: var(--border);
   border-radius: 999px;
   font-family: var(--font-body);
-  font-weight: 800;
-  font-size: var(--step-0);
+  font-size: var(--step-1);
+  font-weight: 900;
+  line-height: 1;
   text-decoration: none;
-  transition: transform 0.25s var(--ease), box-shadow 0.2s ease, background 0.2s ease;
+  box-shadow: var(--pop);
+  transition: transform 0.2s var(--ease-bounce), box-shadow 0.2s var(--ease-bounce), background 0.2s;
 }
 
 .btn:hover {
-  transform: translateY(-2px);
+  transform: translate(-2px, -2px);
+  box-shadow: 8px 8px 0 var(--ink);
 }
 
-.btn--primary {
-  background: var(--orange-500);
-  color: #fff;
-  box-shadow: 0 6px 0 var(--orange-700), var(--shadow);
+.btn:active {
+  transform: translate(3px, 3px);
+  box-shadow: var(--pop-sm);
 }
 
-.btn--primary:hover {
-  background: var(--orange-600);
+.btn--ink {
+  background: var(--ink);
+  color: var(--white);
 }
 
-.btn--ghost {
-  background: #fff;
+.btn--paper {
+  background: var(--paper);
   color: var(--ink);
-  border: 2px solid var(--orange-200);
 }
 
-.btn--ghost:hover {
-  border-color: var(--orange-400);
+/* ---------- Scroll reveal (see plugins/reveal.ts) ---------- */
+.js [data-reveal] {
+  opacity: 0;
+  transform: translateY(28px) scale(0.98);
+  transition:
+    opacity 0.7s var(--ease-out) var(--reveal-delay, 0ms),
+    transform 0.7s var(--ease-out) var(--reveal-delay, 0ms);
 }
 
+.js [data-reveal].is-revealed {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- Utilities ---------- */
 .sr-only {
   position: absolute;
   width: 1px;
@@ -207,4 +308,42 @@ p {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  z-index: 100;
+  top: 0.75rem;
+  left: 0.75rem;
+  padding: 0.6rem 1rem;
+  border: var(--border);
+  border-radius: 999px;
+  background: var(--sun);
+  color: var(--ink);
+  font-weight: 900;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .js [data-reveal] {
+    opacity: 1;
+    transform: none;
+  }
 }
