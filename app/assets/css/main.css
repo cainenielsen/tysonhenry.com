@@ -154,10 +154,35 @@ ul {
 .section {
   position: relative;
   padding-block: var(--section-y);
+  background-color: var(--paper);
 }
 
 .section--paper2 {
   background: var(--paper-2);
+}
+
+/* Wavy top edge: the section overlaps the one above by --wave-h and is
+   masked to a wave, so whatever is above (dots and all) shows through. */
+.wave-top {
+  --wave-h: clamp(36px, 4vw + 12px, 72px);
+  margin-top: calc(-1 * var(--wave-h));
+  padding-top: calc(var(--section-y) + var(--wave-h));
+  -webkit-mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 80' preserveAspectRatio='none'%3E%3Cpath d='M0 48c120-26 240-38 360-24s240 40 360 40 240-36 360-44 240 10 360 24v36H0z'/%3E%3C/svg%3E") top / 100% var(--wave-h) no-repeat,
+    linear-gradient(#000 0 0) left 0 top calc(var(--wave-h) - 1px) / 100% 100% no-repeat;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 80' preserveAspectRatio='none'%3E%3Cpath d='M0 48c120-26 240-38 360-24s240 40 360 40 240-36 360-44 240 10 360 24v36H0z'/%3E%3C/svg%3E") top / 100% var(--wave-h) no-repeat,
+    linear-gradient(#000 0 0) left 0 top calc(var(--wave-h) - 1px) / 100% 100% no-repeat;
+}
+
+/* Mirrored wave for variety on alternating sections */
+.wave-top--flip {
+  -webkit-mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 80' preserveAspectRatio='none'%3E%3Cpath transform='matrix(-1 0 0 1 1440 0)' d='M0 48c120-26 240-38 360-24s240 40 360 40 240-36 360-44 240 10 360 24v36H0z'/%3E%3C/svg%3E") top / 100% var(--wave-h) no-repeat,
+    linear-gradient(#000 0 0) left 0 top calc(var(--wave-h) - 1px) / 100% 100% no-repeat;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 80' preserveAspectRatio='none'%3E%3Cpath transform='matrix(-1 0 0 1 1440 0)' d='M0 48c120-26 240-38 360-24s240 40 360 40 240-36 360-44 240 10 360 24v36H0z'/%3E%3C/svg%3E") top / 100% var(--wave-h) no-repeat,
+    linear-gradient(#000 0 0) left 0 top calc(var(--wave-h) - 1px) / 100% 100% no-repeat;
 }
 
 .dots {
@@ -284,17 +309,21 @@ ul {
 }
 
 /* ---------- Scroll reveal (see plugins/reveal.ts) ---------- */
-.js [data-reveal] {
+/* Uses the individual translate/scale properties (not transform) so it
+   never fights with hover effects that animate transform. */
+.js [data-reveal]:not(.is-revealed) {
   opacity: 0;
-  transform: translateY(28px) scale(0.98);
-  transition:
-    opacity 0.7s var(--ease-out) var(--reveal-delay, 0ms),
-    transform 0.7s var(--ease-out) var(--reveal-delay, 0ms);
+  translate: 0 28px;
+  scale: 0.98;
 }
 
-.js [data-reveal].is-revealed {
-  opacity: 1;
-  transform: none;
+.js [data-reveal] {
+  transition:
+    opacity 0.7s var(--ease-out) var(--reveal-delay, 0ms),
+    translate 0.7s var(--ease-out) var(--reveal-delay, 0ms),
+    scale 0.7s var(--ease-out) var(--reveal-delay, 0ms),
+    transform 0.25s var(--ease-bounce),
+    box-shadow 0.25s var(--ease-bounce);
 }
 
 /* ---------- Utilities ---------- */
@@ -342,8 +371,9 @@ ul {
     transition-duration: 0.01ms !important;
   }
 
-  .js [data-reveal] {
+  .js [data-reveal]:not(.is-revealed) {
     opacity: 1;
-    transform: none;
+    translate: none;
+    scale: none;
   }
 }

@@ -5,10 +5,13 @@ const props = defineProps<{ photos: GalleryPhoto[] }>()
 
 const dialog = useTemplateRef<HTMLDialogElement>('dialog')
 const current = ref(0)
+// Only render the big photo while the viewer is open, so it isn't downloaded on page load
+const isOpen = ref(false)
 const active = computed(() => props.photos[current.value])
 
 function open(i: number) {
   current.value = i
+  isOpen.value = true
   dialog.value?.showModal()
 }
 
@@ -81,8 +84,9 @@ function onTouchEnd(e: TouchEvent) {
       @keydown="onKey"
       @touchstart.passive="onTouchStart"
       @touchend="onTouchEnd"
+      @close="isOpen = false"
     >
-      <figure v-if="active">
+      <figure v-if="isOpen && active">
         <!-- Plain <img>: only images rendered at build time get optimized copies -->
         <img
           :key="active.src"

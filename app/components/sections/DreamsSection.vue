@@ -7,13 +7,9 @@ defineProps<{ profile: Profile }>()
 <template>
   <section
     id="grow-up"
-    class="section dreams"
+    class="section dreams wave-top wave-top--flip"
     aria-labelledby="grow-up-title"
   >
-    <WaveEdge
-      fill="var(--paper-2)"
-      position="top"
-    />
     <div class="container">
       <SectionHeader
         eyebrow="Big dreams"
@@ -42,13 +38,12 @@ defineProps<{ profile: Profile }>()
         </li>
       </ol>
     </div>
-    <WaveEdge fill="var(--paper)" />
   </section>
 </template>
 
 <style scoped>
 .dreams {
-  padding-block: calc(var(--section-y) + 2rem);
+  padding-bottom: calc(var(--section-y) + 1rem);
   background-color: var(--orange-600);
   background-image:
     radial-gradient(circle at 85% 15%, rgb(255 255 255 / 0.2), transparent 35%),

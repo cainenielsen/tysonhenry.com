@@ -7,13 +7,9 @@ defineProps<{ profile: Profile }>()
 <template>
   <section
     id="school"
-    class="section section--paper2 dots"
+    class="section section--paper2 dots wave-top"
     aria-labelledby="school-title"
   >
-    <WaveEdge
-      fill="var(--paper)"
-      position="top"
-    />
     <div class="container">
       <SectionHeader
         :eyebrow="profile.grade"
@@ -55,7 +51,6 @@ defineProps<{ profile: Profile }>()
         </li>
       </ul>
     </div>
-    <WaveEdge fill="var(--paper)" />
   </section>
 </template>
 

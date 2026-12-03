@@ -9,7 +9,7 @@ const tones = ['', 'tile--sun', 'tile--peach', 'tile--ink'] as const
 <template>
   <section
     id="favorites"
-    class="section"
+    class="section wave-top wave-top--flip"
     aria-labelledby="favorites-title"
   >
     <div class="container">

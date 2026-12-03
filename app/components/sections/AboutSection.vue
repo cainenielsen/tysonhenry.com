@@ -16,7 +16,7 @@ const stats = computed(() => [
 <template>
   <section
     id="about"
-    class="section"
+    class="section about-section"
     aria-labelledby="about-title"
   >
     <div class="container about">
@@ -44,15 +44,15 @@ const stats = computed(() => [
             v-reveal="i * 70"
             class="stat sticker sticker--hover"
           >
-            <span
-              class="tile"
-              :class="s.tone"
-              aria-hidden="true"
-            ><Icon :name="s.icon" /></span>
-            <div>
-              <dt><span class="cap">{{ s.label }}</span></dt>
-              <dd><span class="cap">{{ s.value }}</span></dd>
-            </div>
+            <dt>
+              <span
+                class="tile"
+                :class="s.tone"
+                aria-hidden="true"
+              ><Icon :name="s.icon" /></span>
+              <span class="cap">{{ s.label }}</span>
+            </dt>
+            <dd><span class="cap">{{ s.value }}</span></dd>
           </div>
         </dl>
       </div>
@@ -77,6 +77,11 @@ const stats = computed(() => [
 </template>
 
 <style scoped>
+/* Extra room for the ribbons crossing the top edge */
+.about-section {
+  padding-top: calc(var(--section-y) + 3rem);
+}
+
 .about {
   display: grid;
   grid-template-columns: 1.2fr 1fr;
@@ -110,7 +115,7 @@ const stats = computed(() => [
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-3);
+  gap: 0.45rem;
   padding: var(--space-4) var(--space-3);
   text-align: center;
 }
@@ -123,6 +128,10 @@ const stats = computed(() => [
 }
 
 .stat dt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
   font-size: 0.75rem;
   font-weight: 900;
   letter-spacing: 0.1em;
@@ -131,7 +140,7 @@ const stats = computed(() => [
 }
 
 .stat dd {
-  margin: 0.45rem 0 0;
+  margin: 0;
   font-family: var(--font-title);
   font-size: var(--step-2);
   line-height: 1;
@@ -167,9 +176,31 @@ figcaption {
   }
 
   .stat {
-    flex-direction: row;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: auto auto;
+    column-gap: var(--space-3);
+    row-gap: 0.4rem;
+    align-items: center;
     padding: var(--space-3);
     text-align: left;
+  }
+
+  .stat dt {
+    display: contents;
+  }
+
+  .stat .tile {
+    grid-row: span 2;
+  }
+
+  .stat dt .cap {
+    align-self: end;
+  }
+
+  .stat dd {
+    grid-column: 2;
+    align-self: start;
   }
 }
 </style>

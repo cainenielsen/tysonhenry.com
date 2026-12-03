@@ -15,13 +15,9 @@ onMounted(() => {
 <template>
   <section
     id="photos"
-    class="section section--paper2 dots"
+    class="section section--paper2 dots wave-top wave-top--flip"
     aria-labelledby="photos-title"
   >
-    <WaveEdge
-      fill="var(--paper)"
-      position="top"
-    />
     <div class="container">
       <SectionHeader
         eyebrow="Photos"

@@ -83,8 +83,6 @@ const floaters = [
         </div>
       </div>
     </div>
-
-    <WaveEdge fill="var(--ink)" />
   </section>
 </template>
 
@@ -92,7 +90,7 @@ const floaters = [
 .hero {
   position: relative;
   overflow: hidden;
-  padding: clamp(8rem, 6rem + 6vw, 11rem) 0 clamp(6rem, 4rem + 6vw, 9rem);
+  padding: clamp(8rem, 6rem + 6vw, 11rem) 0 clamp(7rem, 5rem + 6vw, 10rem);
   background-color: var(--orange-500);
   background-image:
     radial-gradient(circle at 15% 20%, rgb(255 255 255 / 0.22), transparent 40%),

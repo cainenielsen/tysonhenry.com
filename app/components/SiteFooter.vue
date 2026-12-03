@@ -3,11 +3,7 @@ const year = new Date().getFullYear()
 </script>
 
 <template>
-  <footer class="footer">
-    <WaveEdge
-      fill="var(--paper-2)"
-      position="top"
-    />
+  <footer class="footer wave-top">
     <div class="container inner">
       <a
         href="#top"
@@ -39,7 +35,7 @@ const year = new Date().getFullYear()
 <style scoped>
 .footer {
   position: relative;
-  padding: clamp(4.5rem, 3rem + 4vw, 6rem) 0 var(--space-7);
+  padding: calc(var(--wave-h) + clamp(3rem, 2rem + 3vw, 4.5rem)) 0 var(--space-7);
   background: var(--ink);
   color: var(--orange-100);
 }

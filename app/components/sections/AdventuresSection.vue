@@ -7,13 +7,9 @@ defineProps<{ profile: Profile }>()
 <template>
   <section
     id="adventures"
-    class="section section--paper2 dots"
+    class="section section--paper2 dots wave-top"
     aria-labelledby="adventures-title"
   >
-    <WaveEdge
-      fill="var(--paper)"
-      position="top"
-    />
     <div class="container">
       <SectionHeader
         eyebrow="Adventures"

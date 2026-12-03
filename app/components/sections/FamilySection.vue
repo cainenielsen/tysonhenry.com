@@ -7,7 +7,7 @@ defineProps<{ profile: Profile }>()
 <template>
   <section
     id="family"
-    class="section"
+    class="section wave-top"
     aria-labelledby="family-title"
   >
     <div class="container">
