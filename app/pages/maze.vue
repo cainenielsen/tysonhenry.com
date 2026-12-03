@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { GameAudio } from '~/game/audio'
 import { MazeGame } from '~/game/engine'
 import type { Dir } from '~/game/engine'
 import { TREASURES } from '~/game/treasures'
@@ -27,7 +28,21 @@ const counts = ref<number[]>(TREASURES.map(() => 0))
 const found = computed(() => counts.value.reduce((a, b) => a + b, 0))
 
 let game: MazeGame | undefined
+let audio: GameAudio | undefined
 let observer: ResizeObserver | undefined
+
+// Sound is on by default; the choice is remembered on this device
+const soundOn = ref(true)
+
+function toggleSound() {
+  soundOn.value = !soundOn.value
+  audio?.unlock()
+  audio?.setMuted(!soundOn.value)
+}
+
+// Browsers only allow sound after the player presses a key or taps
+const unlockAudio = () => audio?.unlock()
+const onVisibility = () => audio?.setVisible(!document.hidden)
 
 const KEYS: Record<string, Dir> = {
   ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3,
@@ -35,9 +50,14 @@ const KEYS: Record<string, Dir> = {
 }
 
 const onKeyDown = (e: KeyboardEvent) => {
+  if (e.key === 'm' || e.key === 'M') {
+    toggleSound()
+    return
+  }
   const dir = KEYS[e.key]
   if (dir === undefined || e.metaKey || e.ctrlKey || e.altKey) return
   e.preventDefault() // arrows walk instead of scrolling the page
+  unlockAudio()
   game?.press(dir)
 }
 
@@ -55,10 +75,16 @@ function newMaze() {
 
 onMounted(() => {
   if (!canvas.value || !stage.value) return
-  game = new MazeGame(canvas.value, (s) => {
-    score.value = s.score
-    counts.value = [...s.counts]
-  })
+  audio = new GameAudio('/audio/music.mp3', '/audio/coin.mp3')
+  soundOn.value = !audio.muted
+  game = new MazeGame(
+    canvas.value,
+    (s) => {
+      score.value = s.score
+      counts.value = [...s.counts]
+    },
+    kind => audio?.pickup(kind),
+  )
   observer = new ResizeObserver(([entry]) => {
     if (entry) game?.resize(entry.contentRect.width, entry.contentRect.height)
   })
@@ -67,6 +93,8 @@ onMounted(() => {
   window.addEventListener('keydown', onKeyDown)
   window.addEventListener('keyup', onKeyUp)
   window.addEventListener('blur', onBlur)
+  window.addEventListener('pointerdown', unlockAudio)
+  document.addEventListener('visibilitychange', onVisibility)
 })
 
 onBeforeUnmount(() => {
@@ -75,6 +103,9 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeyDown)
   window.removeEventListener('keyup', onKeyUp)
   window.removeEventListener('blur', onBlur)
+  window.removeEventListener('pointerdown', unlockAudio)
+  document.removeEventListener('visibilitychange', onVisibility)
+  audio?.destroy()
 })
 
 // On-screen arrows for phones and tablets
@@ -141,7 +172,7 @@ const pad = [
         <div class="bar">
           <p class="hint">
             <IconLabel icon="fa6-solid:keyboard">
-              Arrow keys or WASD to walk
+              Arrow keys or WASD to walk · M for sound
             </IconLabel>
           </p>
           <p
@@ -150,15 +181,34 @@ const pad = [
           >
             <span class="cap">Score <strong>{{ score }}</strong> · {{ found }} found</span>
           </p>
-          <button
-            type="button"
-            class="btn btn--ink new"
-            @click="newMaze"
-          >
-            <IconLabel icon="fa6-solid:shuffle">
-              New maze
-            </IconLabel>
-          </button>
+          <div class="buttons">
+            <button
+              type="button"
+              class="btn btn--paper sound"
+              :aria-pressed="soundOn"
+              :aria-label="soundOn ? 'Sound on' : 'Sound off'"
+              @click="toggleSound"
+            >
+              <!-- Both icons are rendered so switching never waits on a lookup -->
+              <Icon
+                v-show="soundOn"
+                name="fa6-solid:volume-high"
+              />
+              <Icon
+                v-show="!soundOn"
+                name="fa6-solid:volume-xmark"
+              />
+            </button>
+            <button
+              type="button"
+              class="btn btn--ink new"
+              @click="newMaze"
+            >
+              <IconLabel icon="fa6-solid:shuffle">
+                New maze
+              </IconLabel>
+            </button>
+          </div>
         </div>
       </section>
 
@@ -189,6 +239,10 @@ const pad = [
             >×{{ counts[i] }}</span>
           </li>
         </ul>
+        <p class="credits">
+          Music: “Axel Video Game” by Axel Lundström.<br>
+          Coin sound: freesound_community.
+        </p>
       </aside>
     </main>
   </div>
@@ -272,8 +326,26 @@ canvas {
   color: var(--orange-600);
 }
 
-.new {
+.buttons {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.new,
+.sound {
   padding: 0.65rem 1.1rem;
+}
+
+.sound {
+  font-size: 1.1rem;
+}
+
+.credits {
+  margin-top: var(--space-4);
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.5;
 }
 
 /* Arrow pad over the maze's corner: only on touch screens */

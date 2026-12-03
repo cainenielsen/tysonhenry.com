@@ -60,6 +60,7 @@ export class MazeGame {
   constructor(
     private canvas: HTMLCanvasElement,
     private onChange: (state: GameState) => void = () => {},
+    private onCollect: (kind: number) => void = () => {},
   ) {
     const ctx = canvas.getContext('2d')
     if (!ctx) throw new Error('Canvas is not supported')
@@ -153,6 +154,7 @@ export class MazeGame {
     this.state.score += t.value
     this.state.counts[kind]! += 1
     this.popups.push({ x: this.px, y: this.py, text: `+${t.value}`, color: t.color, age: 0 })
+    this.onCollect(kind)
     this.onChange(this.state)
   }
 
