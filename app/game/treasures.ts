@@ -11,6 +11,9 @@ export interface TreasureKind {
   rarity: number
 }
 
+/** The treasure that turns the player golden */
+export const GOLDEN_KIND = 9
+
 /** Ten treasures, each with its own shape and colour. Bigger prizes are rarer. */
 export const TREASURES: readonly TreasureKind[] = [
   { name: 'Silver coin', shape: 'circle', color: '#9ca3af', value: 5, rarity: 30 },
@@ -22,7 +25,7 @@ export const TREASURES: readonly TreasureKind[] = [
   { name: 'Pink cross', shape: 'plus', color: '#ec4899', value: 100, rarity: 3.5 },
   { name: 'Indigo hex', shape: 'hexagon', color: '#4f46e5', value: 150, rarity: 2.5 },
   { name: 'Shadow ring', shape: 'ring', color: '#1f2937', value: 250, rarity: 1.5 },
-  { name: 'Gold crown', shape: 'crown', color: '#eab308', value: 500, rarity: 0.7 },
+  { name: 'Gold crown', shape: 'crown', color: '#eab308', value: 500, rarity: 1.1 },
 ]
 
 const totalRarity = TREASURES.reduce((a, t) => a + t.rarity, 0)

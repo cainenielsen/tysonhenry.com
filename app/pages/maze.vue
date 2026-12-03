@@ -119,6 +119,7 @@ onMounted(() => {
     },
     onCollect: kind => audio?.pickup(kind),
     onPhase,
+    onKill: () => audio?.squash(),
   })
   observer = new ResizeObserver(([entry]) => {
     if (entry) game?.resize(entry.contentRect.width, entry.contentRect.height)
@@ -232,7 +233,7 @@ const pad = [
                       :kind="9"
                       :size="22"
                     />
-                    <span>Grab treasure. Rare ones are worth more.</span>
+                    <span>Grab treasure. A gold crown makes you golden: squash the red blocks!</span>
                   </li>
                   <li>
                     <span
@@ -342,7 +343,7 @@ const pad = [
           Treasure
         </h2>
         <p class="legend-note">
-          The maze goes on forever. Rare treasure is worth more!
+          The maze goes on forever. Rare treasure is worth more, and a gold crown turns you golden for 8 seconds.
         </p>
         <ul>
           <li

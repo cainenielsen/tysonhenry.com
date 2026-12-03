@@ -45,8 +45,17 @@ export function cellGround(s: Sockets): Ground[] {
   ]
 }
 
+/**
+ * The endless maze. Two layers of memory:
+ * - `layouts` keeps every cell layout ever solved (100 bytes a chunk), so the
+ *   maze stays the same wherever you go, forever.
+ * - `chunks` holds the full floor and treasure only for chunks near the
+ *   player; far ones are dropped by `trim()` and rebuilt from their layout
+ *   when you come back, so memory stays small however long you play.
+ */
 export class World {
   private chunks = new Map<string, Chunk>()
+  private layouts = new Map<string, Uint8Array>()
   private last: Chunk | undefined
   readonly rng: Rng
 
@@ -54,12 +63,30 @@ export class World {
     this.rng = mulberry32(seed)
   }
 
+  /** Chunks with full floor data in memory */
   get size() {
     return this.chunks.size
   }
 
+  /** Chunk layouts solved so far */
+  get explored() {
+    return this.layouts.size
+  }
+
   peek(cx: number, cy: number): Chunk | undefined {
     return this.chunks.get(key(cx, cy))
+  }
+
+  /** Drop the floor data of chunks more than `radius` chunks from a tile (layouts are kept) */
+  trim(tx: number, ty: number, radius = 5) {
+    const pcx = Math.floor(tx / CHUNK_TILES)
+    const pcy = Math.floor(ty / CHUNK_TILES)
+    for (const [k, c] of this.chunks) {
+      if (Math.max(Math.abs(c.cx - pcx), Math.abs(c.cy - pcy)) > radius) {
+        this.chunks.delete(k)
+        if (this.last === c) this.last = undefined
+      }
+    }
   }
 
   /** The chunk at chunk coordinates, generating it the first time it is needed */
@@ -71,17 +98,28 @@ export class World {
     return c
   }
 
-  private generate(cx: number, cy: number): Chunk {
+  /** The cell layout for a chunk: solved once with wave function collapse, then kept */
+  private layout(cx: number, cy: number): Uint8Array {
+    const k = key(cx, cy)
+    const known = this.layouts.get(k)
+    if (known) return known
     const N = CHUNK_CELLS
     // A side of this chunk must match whatever its neighbour already has there
-    const neighbours = [0, 1, 2, 3].map(d => this.peek(cx + DX[d]!, cy + DY[d]!))
+    const neighbours = [0, 1, 2, 3].map(d => this.layouts.get(key(cx + DX[d]!, cy + DY[d]!)))
     const cells = collapseChunk(N, this.rng, (side, i): Socket | null => {
       const nb = neighbours[side]
       if (!nb) return null
       const x = side === 1 ? 0 : side === 3 ? N - 1 : i
       const y = side === 0 ? N - 1 : side === 2 ? 0 : i
-      return TILES[nb.cells[y * N + x]!]!.sockets[OPPOSITE[side]!]!
+      return TILES[nb[y * N + x]!]!.sockets[OPPOSITE[side]!]!
     })
+    this.layouts.set(k, cells)
+    return cells
+  }
+
+  private generate(cx: number, cy: number): Chunk {
+    const N = CHUNK_CELLS
+    const cells = this.layout(cx, cy)
 
     const ground = new Uint8Array(CHUNK_TILES * CHUNK_TILES)
     for (let cy2 = 0; cy2 < N; cy2++) {
@@ -95,7 +133,7 @@ export class World {
       }
     }
 
-    // Scatter treasure: rooms hold more than halls
+    // Scatter treasure: rooms hold more than halls (fresh each time a chunk is rebuilt)
     const treasure = new Map<number, number>()
     for (let i = 0; i < ground.length; i++) {
       const g = ground[i]

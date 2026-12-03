@@ -30,31 +30,56 @@ export function enemyTarget(score: number): number {
   return Math.min(18, 8 + Math.floor(score / 150))
 }
 
+const tileKey = (x: number, y: number) => `${x},${y}`
+
 /**
- * Pick the next direction: straight on while the way is clear; at a wall, any
- * open side, and only turn back at a dead end.
+ * Tiles enemies are standing on or stepping into. An enemy mid-step holds
+ * both tiles, so two can never squeeze through each other.
  */
-function nextDir(world: World, e: Enemy, rng: Rng): number | undefined {
-  const open = (d: number) => world.walkable(e.x + DX[d]!, e.y + DY[d]!)
+function occupied(enemies: Enemy[]): Set<string> {
+  const taken = new Set<string>()
+  for (const e of enemies) {
+    taken.add(tileKey(e.x, e.y))
+    if (e.progress < 1) taken.add(tileKey(e.fromX, e.fromY))
+  }
+  return taken
+}
+
+/**
+ * Pick the next direction: straight on while the way is clear; at a wall (or
+ * another enemy), any open side, and only turn back at a dead end.
+ */
+function nextDir(world: World, e: Enemy, taken: Set<string>, rng: Rng): number | undefined {
+  const open = (d: number) => {
+    const x = e.x + DX[d]!
+    const y = e.y + DY[d]!
+    return world.walkable(x, y) && !taken.has(tileKey(x, y))
+  }
   if (open(e.dir)) return e.dir
   const sides = [0, 1, 2, 3].filter(d => d !== e.dir && d !== OPPOSITE[e.dir]! && open(d))
   if (sides.length) return sides[Math.floor(rng() * sides.length)]
   return open(OPPOSITE[e.dir]!) ? OPPOSITE[e.dir] : undefined
 }
 
-/** Move every enemy along; each one keeps going in a straight line until a wall turns it */
+/**
+ * Move every enemy along; each one keeps going in a straight line until a
+ * wall or another enemy turns it. Enemies bump off each other, never overlap.
+ */
 export function moveEnemies(world: World, enemies: Enemy[], dt: number, rng: Rng) {
+  for (const e of enemies) e.progress = Math.min(1, e.progress + dt / ENEMY_STEP_MS)
+  const taken = occupied(enemies)
   for (const e of enemies) {
-    e.progress = Math.min(1, e.progress + dt / ENEMY_STEP_MS)
     if (e.progress < 1) continue
-    const dir = nextDir(world, e, rng)
+    // Arrived: the tile it came from is free again (occupied() already left it out)
     e.fromX = e.x
     e.fromY = e.y
-    if (dir === undefined) continue // boxed in: wait
+    const dir = nextDir(world, e, taken, rng)
+    if (dir === undefined) continue // boxed in: wait a moment
     e.dir = dir
     e.x += DX[dir]!
     e.y += DY[dir]!
     e.progress = 0
+    taken.add(tileKey(e.x, e.y))
   }
 }
 
@@ -64,13 +89,15 @@ export function moveEnemies(world: World, enemies: Enemy[], dt: number, rng: Rng
  */
 export function populate(world: World, enemies: Enemy[], px: number, py: number, target: number, rng: Rng): Enemy[] {
   const near = enemies.filter(e => Math.max(Math.abs(e.x - px), Math.abs(e.y - py)) <= DESPAWN)
+  const taken = occupied(near)
   for (let tries = 0; near.length < target && tries < 60; tries++) {
     const ring = SPAWN_MIN + rng() * (SPAWN_MAX - SPAWN_MIN)
     const angle = rng() * Math.PI * 2
     const x = Math.round(px + Math.cos(angle) * ring)
     const y = Math.round(py + Math.sin(angle) * ring)
     if (!world.walkable(x, y)) continue
-    if (near.some(e => e.x === x && e.y === y)) continue
+    if (taken.has(tileKey(x, y))) continue
+    taken.add(tileKey(x, y))
     const dirs = [0, 1, 2, 3].filter(d => world.walkable(x + DX[d]!, y + DY[d]!))
     const dir = dirs.length ? dirs[Math.floor(rng() * dirs.length)]! : 0
     near.push({ x, y, fromX: x, fromY: y, dir, progress: 1 })
@@ -78,9 +105,9 @@ export function populate(world: World, enemies: Enemy[], px: number, py: number,
   return near
 }
 
-/** True when an enemy overlaps the player's square (positions in tiles) */
-export function touches(enemies: Enemy[], px: number, py: number, reach = 0.72): boolean {
-  return enemies.some((e) => {
+/** Enemies overlapping the player's square (positions in tiles) */
+export function touching(enemies: Enemy[], px: number, py: number, reach = 0.72): Enemy[] {
+  return enemies.filter((e) => {
     const [ex, ey] = enemyPos(e)
     return Math.abs(ex - px) < reach && Math.abs(ey - py) < reach
   })

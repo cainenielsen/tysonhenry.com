@@ -75,6 +75,22 @@ export class GameAudio {
     osc.stop(t + 0.6)
   }
 
+  /** A quick rising "pop" for squashing an enemy in golden mode */
+  squash() {
+    if (this.muted || !this.ctx) return
+    const t = this.ctx.currentTime
+    const osc = this.ctx.createOscillator()
+    const gain = this.ctx.createGain()
+    osc.type = 'triangle'
+    osc.frequency.setValueAtTime(300, t)
+    osc.frequency.exponentialRampToValueAtTime(1200, t + 0.12)
+    gain.gain.setValueAtTime(0.25, t)
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18)
+    osc.connect(gain).connect(this.ctx.destination)
+    osc.start(t)
+    osc.stop(t + 0.2)
+  }
+
   setMuted(muted: boolean) {
     this.muted = muted
     localStorage.setItem(STORAGE_KEY, muted ? 'off' : 'on')

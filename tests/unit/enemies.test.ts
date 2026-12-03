@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ENEMY_STEP_MS, enemyTarget, moveEnemies, populate, touches } from '../../app/game/enemies'
+import { ENEMY_STEP_MS, enemyTarget, moveEnemies, populate, touching } from '../../app/game/enemies'
 import type { Enemy } from '../../app/game/enemies'
 import { World } from '../../app/game/world'
 import { mulberry32 } from '../../app/game/wfc'
@@ -17,31 +17,40 @@ describe('enemies', () => {
     }
   })
 
-  it('only ever walk on floor, one tile at a time, and keep going straight while they can', () => {
+  it('walk on floor one tile at a time, go straight until blocked, and never overlap', () => {
     const w = new World(3)
     const { x, y } = w.spawn()
     const rng = mulberry32(1)
-    const enemies = populate(w, [], x, y, 10, w.rng)
-    for (let i = 0; i < 200; i++) {
+    const enemies = populate(w, [], x, y, 18, w.rng)
+    const held = (list: Enemy[], skip: Enemy) => new Set(list.filter(o => o !== skip)
+      .flatMap(o => [`${o.x},${o.y}`, `${o.fromX},${o.fromY}`]))
+    for (let i = 0; i < 2000; i++) {
       const before = enemies.map(e => ({ ...e }))
-      moveEnemies(w, enemies, ENEMY_STEP_MS, rng)
+      moveEnemies(w, enemies, ENEMY_STEP_MS / 3, rng)
+      const tiles = enemies.map(e => `${e.x},${e.y}`)
+      expect(new Set(tiles).size).toBe(enemies.length) // no two on the same tile
       enemies.forEach((e, k) => {
         const b = before[k]!
         expect(w.walkable(e.x, e.y)).toBe(true)
         expect(Math.abs(e.x - b.x) + Math.abs(e.y - b.y)).toBeLessThanOrEqual(1)
-        // Changing direction only happens when the way ahead is blocked
-        const dx = [0, 1, 0, -1][b.dir]!
-        const dy = [-1, 0, 1, 0][b.dir]!
-        if (w.walkable(b.x + dx, b.y + dy)) expect(e.dir).toBe(b.dir)
+        // Mid-step, nobody else may be on either tile this enemy is between
+        const others = held(enemies, e)
+        expect(others.has(`${e.x},${e.y}`)).toBe(false)
+        // A turn only happens when a wall or another enemy is in the way
+        if (e.dir !== b.dir) {
+          const ax = b.x + [0, 1, 0, -1][b.dir]!
+          const ay = b.y + [-1, 0, 1, 0][b.dir]!
+          expect(!w.walkable(ax, ay) || others.has(`${ax},${ay}`)).toBe(true)
+        }
       })
     }
   })
 
   it('catch the player only when they overlap', () => {
     const e: Enemy = { x: 5, y: 5, fromX: 4, fromY: 5, dir: 1, progress: 0.5 } // at 4.5, 5
-    expect(touches([e], 5, 5)).toBe(true)
-    expect(touches([e], 5.5, 5)).toBe(false)
-    expect(touches([e], 4.5, 6)).toBe(false)
+    expect(touching([e], 5, 5)).toEqual([e])
+    expect(touching([e], 5.5, 5)).toEqual([])
+    expect(touching([e], 4.5, 6)).toEqual([])
   })
 
   it('get more numerous as the score climbs, up to a limit', () => {

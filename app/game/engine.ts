@@ -1,7 +1,7 @@
 import { CHUNK_TILES, HALL_FLOOR, ROCK, World } from './world'
-import { drawTreasure, TREASURES } from './treasures'
+import { drawTreasure, GOLDEN_KIND, TREASURES } from './treasures'
 import { DX, DY } from './wfc'
-import { enemyPos, enemyTarget, moveEnemies, populate, touches } from './enemies'
+import { enemyPos, enemyTarget, moveEnemies, populate, touching } from './enemies'
 import type { Enemy } from './enemies'
 
 /** 0 north, 1 east, 2 south, 3 west (same order as the maze sides) */
@@ -14,6 +14,8 @@ export interface GameEvents {
   onChange?: (state: GameState) => void
   onCollect?: (kind: number) => void
   onPhase?: (phase: Phase) => void
+  /** Golden mode squashed an enemy */
+  onKill?: () => void
 }
 
 export interface GameState {
@@ -38,12 +40,19 @@ const COLORS = {
   player: '#ea580c',
   playerEdge: '#2a1a10',
   enemy: '#dc2626',
+  enemyScared: '#fca5a5',
+  golden: '#facc15',
   hud: 'rgb(42 26 16 / 0.82)',
   hudText: '#fff4e8',
   hudScore: '#fcd34d',
 }
 
 const STEP_MS = 115 // time to walk one tile
+const GOLDEN_STEP_MS = 92 // a little quicker while golden
+const GOLDEN_MS = 8000 // how long the gold crown lasts
+const GOLDEN_WARN_MS = 1800 // start blinking this long before it ends
+const KILL_POINTS = 20
+const SAFE_START = 7 // no enemies this close (in tiles) when a game starts
 
 /**
  * The game loop: requestAnimationFrame drives movement, collection and drawing.
@@ -70,6 +79,8 @@ export class MazeGame {
   private enemies: Enemy[] = []
   private populateIn = 0
   private deadFor = 0
+  /** Time left in golden mode (0 = normal) */
+  private goldenLeft = 0
   phase: Phase = 'ready'
 
   state: GameState = { score: 0, counts: TREASURES.map(() => 0) }
@@ -93,6 +104,7 @@ export class MazeGame {
     this.progress = 1
     this.popups = []
     this.held = []
+    this.goldenLeft = 0
     this.enemies = populate(this.world, [], x, y, enemyTarget(0), this.world.rng)
     this.state = { score: 0, counts: TREASURES.map(() => 0) }
     this.events.onChange?.(this.state)
@@ -101,13 +113,16 @@ export class MazeGame {
 
   /** Start playing (from the start screen) */
   play() {
-    if (this.phase === 'ready') this.setPhase('playing')
+    if (this.phase !== 'ready') return
+    // Enemies wander during the start screen: clear any that got close, for a fair start
+    this.enemies = this.enemies.filter(e => Math.max(Math.abs(e.x - this.px), Math.abs(e.y - this.py)) > SAFE_START)
+    this.setPhase('playing')
   }
 
   /** New maze and straight into play (after being caught, or "New maze") */
   restart() {
     this.reset()
-    this.setPhase('playing')
+    this.play()
   }
 
   private setPhase(phase: Phase) {
@@ -173,11 +188,14 @@ export class MazeGame {
     if (this.populateIn <= 0) {
       this.populateIn = 400
       this.enemies = populate(this.world, this.enemies, this.px, this.py, enemyTarget(this.state.score), this.world.rng)
+      // Forget the floor of far-away chunks so long games never run out of memory
+      this.world.trim(this.px, this.py)
     }
     if (this.phase !== 'playing') return
 
+    this.goldenLeft = Math.max(0, this.goldenLeft - dt)
     if (this.progress < 1) {
-      this.progress = Math.min(1, this.progress + dt / STEP_MS)
+      this.progress = Math.min(1, this.progress + dt / (this.goldenLeft ? GOLDEN_STEP_MS : STEP_MS))
       if (this.progress === 1) this.arrive()
     }
 
@@ -198,10 +216,22 @@ export class MazeGame {
     }
 
     const [x, y] = this.playerPos()
-    if (touches(this.enemies, x, y)) {
-      this.held = []
-      this.setPhase('dead')
+    const hits = touching(this.enemies, x, y)
+    if (!hits.length) return
+    if (this.goldenLeft) {
+      // Golden: touching an enemy squashes it instead
+      this.enemies = this.enemies.filter(e => !hits.includes(e))
+      for (const e of hits) {
+        const [ex, ey] = enemyPos(e)
+        this.state.score += KILL_POINTS
+        this.popups.push({ x: ex, y: ey, text: `+${KILL_POINTS}`, color: COLORS.golden, age: 0 })
+        this.events.onKill?.()
+      }
+      this.events.onChange?.(this.state)
+      return
     }
+    this.held = []
+    this.setPhase('dead')
   }
 
   /** Where the player is right now, part-way through a step */
@@ -216,6 +246,7 @@ export class MazeGame {
     const t = TREASURES[kind]!
     this.state.score += t.value
     this.state.counts[kind]! += 1
+    if (kind === GOLDEN_KIND) this.goldenLeft = GOLDEN_MS
     this.popups.push({ x: this.px, y: this.py, text: `+${t.value}`, color: t.color, age: 0 })
     this.events.onCollect?.(kind)
     this.events.onChange?.(this.state)
@@ -283,18 +314,27 @@ export class MazeGame {
       ctx.fillStyle = color
       ctx.fillRect(sx - ps / 2, sy - ps / 2, ps, ps)
     }
+    // While golden they go pale (safe to squash), blinking red again as it runs out
+    const golden = this.goldenLeft > 0
+    const blink = golden && this.goldenLeft < GOLDEN_WARN_MS && Math.floor(now / 150) % 2 === 0
+    const enemyColor = golden && !blink ? COLORS.enemyScared : COLORS.enemy
     for (const e of this.enemies) {
       const [ex, ey] = enemyPos(e)
       const sx = ox + (ex + 0.5) * tile
       const sy = oy + (ey + 0.5) * tile
       if (sx < -tile || sy < -tile || sx > width + tile || sy > height + tile) continue
-      block(sx, sy, COLORS.enemy)
+      block(sx, sy, enemyColor)
     }
 
-    // Player: one orange block (flashes when caught)
+    // Player: one orange block; gold with a glow in golden mode; flashes when caught
     const hop = Math.sin(this.progress * Math.PI) * tile * 0.12
     const caught = this.phase === 'dead' && Math.floor(this.deadFor / 120) % 2 === 0
-    block(width / 2, height / 2 - hop, caught ? '#fff' : COLORS.player)
+    if (golden) {
+      const glow = ps * (0.75 + Math.sin(now / 120) * 0.08)
+      ctx.fillStyle = 'rgb(250 204 21 / 0.35)'
+      ctx.fillRect(width / 2 - glow, height / 2 - hop - glow, glow * 2, glow * 2)
+    }
+    block(width / 2, height / 2 - hop, caught ? '#fff' : golden && !blink ? COLORS.golden : COLORS.player)
 
     // "+25" pop-ups float up from collected treasure
     ctx.textAlign = 'center'
@@ -343,5 +383,22 @@ export class MazeGame {
     ctx.fillText('FOUND', pad + w - 14, pad + 22)
     ctx.font = '22px "Lilita One", system-ui, sans-serif'
     ctx.fillText(String(found), pad + w - 14, pad + 50)
+
+    // Golden mode timer bar under the score
+    if (this.goldenLeft > 0) {
+      const by = pad + h + 8
+      ctx.fillStyle = COLORS.hud
+      ctx.beginPath()
+      ctx.roundRect(pad, by, w, 26, 13)
+      ctx.fill()
+      ctx.fillStyle = COLORS.golden
+      ctx.beginPath()
+      ctx.roundRect(pad + 4, by + 4, (w - 8) * (this.goldenLeft / GOLDEN_MS), 18, 9)
+      ctx.fill()
+      ctx.fillStyle = COLORS.playerEdge
+      ctx.textAlign = 'center'
+      ctx.font = '900 11px Nunito, system-ui, sans-serif'
+      ctx.fillText(`GOLDEN ${Math.ceil(this.goldenLeft / 1000)}s`, pad + w / 2, by + 17)
+    }
   }
 }
