@@ -58,6 +58,23 @@ export class GameAudio {
     src.start()
   }
 
+  /** A short falling "bonk" for getting caught (made on the fly, no file needed) */
+  caught() {
+    if (this.muted || !this.ctx) return
+    if (this.ctx.state === 'suspended') this.ctx.resume()
+    const t = this.ctx.currentTime
+    const osc = this.ctx.createOscillator()
+    const gain = this.ctx.createGain()
+    osc.type = 'square'
+    osc.frequency.setValueAtTime(440, t)
+    osc.frequency.exponentialRampToValueAtTime(70, t + 0.5)
+    gain.gain.setValueAtTime(0.18, t)
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.55)
+    osc.connect(gain).connect(this.ctx.destination)
+    osc.start(t)
+    osc.stop(t + 0.6)
+  }
+
   setMuted(muted: boolean) {
     this.muted = muted
     localStorage.setItem(STORAGE_KEY, muted ? 'off' : 'on')

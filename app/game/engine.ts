@@ -1,9 +1,20 @@
 import { CHUNK_TILES, HALL_FLOOR, ROCK, World } from './world'
 import { drawTreasure, TREASURES } from './treasures'
 import { DX, DY } from './wfc'
+import { enemyPos, enemyTarget, moveEnemies, populate, touches } from './enemies'
+import type { Enemy } from './enemies'
 
 /** 0 north, 1 east, 2 south, 3 west (same order as the maze sides) */
 export type Dir = 0 | 1 | 2 | 3
+
+/** Start screen, playing, or caught by an enemy */
+export type Phase = 'ready' | 'playing' | 'dead'
+
+export interface GameEvents {
+  onChange?: (state: GameState) => void
+  onCollect?: (kind: number) => void
+  onPhase?: (phase: Phase) => void
+}
 
 export interface GameState {
   score: number
@@ -26,6 +37,7 @@ const COLORS = {
   room: '#fff4e8',
   player: '#ea580c',
   playerEdge: '#2a1a10',
+  enemy: '#dc2626',
   hud: 'rgb(42 26 16 / 0.82)',
   hudText: '#fff4e8',
   hudScore: '#fcd34d',
@@ -55,12 +67,16 @@ export class MazeGame {
   private fromY = 0
   private progress = 1
 
+  private enemies: Enemy[] = []
+  private populateIn = 0
+  private deadFor = 0
+  phase: Phase = 'ready'
+
   state: GameState = { score: 0, counts: TREASURES.map(() => 0) }
 
   constructor(
     private canvas: HTMLCanvasElement,
-    private onChange: (state: GameState) => void = () => {},
-    private onCollect: (kind: number) => void = () => {},
+    private events: GameEvents = {},
   ) {
     const ctx = canvas.getContext('2d')
     if (!ctx) throw new Error('Canvas is not supported')
@@ -68,7 +84,7 @@ export class MazeGame {
     this.reset()
   }
 
-  /** Brand-new endless maze, new random spawn, score back to zero */
+  /** Brand-new endless maze, new random spawn, score back to zero, start screen */
   reset() {
     this.world = new World()
     const { x, y } = this.world.spawn()
@@ -76,8 +92,28 @@ export class MazeGame {
     this.py = this.fromY = y
     this.progress = 1
     this.popups = []
+    this.held = []
+    this.enemies = populate(this.world, [], x, y, enemyTarget(0), this.world.rng)
     this.state = { score: 0, counts: TREASURES.map(() => 0) }
-    this.onChange(this.state)
+    this.events.onChange?.(this.state)
+    this.setPhase('ready')
+  }
+
+  /** Start playing (from the start screen) */
+  play() {
+    if (this.phase === 'ready') this.setPhase('playing')
+  }
+
+  /** New maze and straight into play (after being caught, or "New maze") */
+  restart() {
+    this.reset()
+    this.setPhase('playing')
+  }
+
+  private setPhase(phase: Phase) {
+    this.phase = phase
+    this.deadFor = 0
+    this.events.onPhase?.(phase)
   }
 
   start() {
@@ -110,6 +146,7 @@ export class MazeGame {
 
   /** Arrow held down: the most recent one wins */
   press(dir: Dir) {
+    if (this.phase !== 'playing') return
     this.held = [dir, ...this.held.filter(d => d !== dir)]
   }
 
@@ -122,6 +159,23 @@ export class MazeGame {
   }
 
   private update(dt: number) {
+    for (const p of this.popups) p.age += dt
+    this.popups = this.popups.filter(p => p.age < 900)
+
+    if (this.phase === 'dead') {
+      this.deadFor += dt
+      return // everything freezes where it was
+    }
+
+    // Enemies roam on the start screen too, so the maze feels alive
+    moveEnemies(this.world, this.enemies, dt, this.world.rng)
+    this.populateIn -= dt
+    if (this.populateIn <= 0) {
+      this.populateIn = 400
+      this.enemies = populate(this.world, this.enemies, this.px, this.py, enemyTarget(this.state.score), this.world.rng)
+    }
+    if (this.phase !== 'playing') return
+
     if (this.progress < 1) {
       this.progress = Math.min(1, this.progress + dt / STEP_MS)
       if (this.progress === 1) this.arrive()
@@ -143,8 +197,17 @@ export class MazeGame {
       }
     }
 
-    for (const p of this.popups) p.age += dt
-    this.popups = this.popups.filter(p => p.age < 900)
+    const [x, y] = this.playerPos()
+    if (touches(this.enemies, x, y)) {
+      this.held = []
+      this.setPhase('dead')
+    }
+  }
+
+  /** Where the player is right now, part-way through a step */
+  private playerPos(): [number, number] {
+    const ease = 1 - (1 - this.progress) ** 2
+    return [this.fromX + (this.px - this.fromX) * ease, this.fromY + (this.py - this.fromY) * ease]
   }
 
   private arrive() {
@@ -154,15 +217,13 @@ export class MazeGame {
     this.state.score += t.value
     this.state.counts[kind]! += 1
     this.popups.push({ x: this.px, y: this.py, text: `+${t.value}`, color: t.color, age: 0 })
-    this.onCollect(kind)
-    this.onChange(this.state)
+    this.events.onCollect?.(kind)
+    this.events.onChange?.(this.state)
   }
 
   private draw(now: number) {
     const { ctx, tile, width, height } = this
-    const ease = 1 - (1 - this.progress) ** 2
-    const camX = this.fromX + (this.px - this.fromX) * ease
-    const camY = this.fromY + (this.py - this.fromY) * ease
+    const [camX, camY] = this.playerPos()
 
     // Screen position of tile (tx, ty)
     const ox = width / 2 - (camX + 0.5) * tile
@@ -214,14 +275,26 @@ export class MazeGame {
       }
     }
 
-    // Player: one orange block
+    // Enemies: red blocks, the same size as the player
     const ps = tile * 0.78
-    const pxs = width / 2 - ps / 2
-    const pys = height / 2 - ps / 2 - Math.sin(this.progress * Math.PI) * tile * 0.12
-    ctx.fillStyle = COLORS.playerEdge
-    ctx.fillRect(pxs - 2, pys - 2, ps + 4, ps + 4)
-    ctx.fillStyle = COLORS.player
-    ctx.fillRect(pxs, pys, ps, ps)
+    const block = (sx: number, sy: number, color: string) => {
+      ctx.fillStyle = COLORS.playerEdge
+      ctx.fillRect(sx - ps / 2 - 2, sy - ps / 2 - 2, ps + 4, ps + 4)
+      ctx.fillStyle = color
+      ctx.fillRect(sx - ps / 2, sy - ps / 2, ps, ps)
+    }
+    for (const e of this.enemies) {
+      const [ex, ey] = enemyPos(e)
+      const sx = ox + (ex + 0.5) * tile
+      const sy = oy + (ey + 0.5) * tile
+      if (sx < -tile || sy < -tile || sx > width + tile || sy > height + tile) continue
+      block(sx, sy, COLORS.enemy)
+    }
+
+    // Player: one orange block (flashes when caught)
+    const hop = Math.sin(this.progress * Math.PI) * tile * 0.12
+    const caught = this.phase === 'dead' && Math.floor(this.deadFor / 120) % 2 === 0
+    block(width / 2, height / 2 - hop, caught ? '#fff' : COLORS.player)
 
     // "+25" pop-ups float up from collected treasure
     ctx.textAlign = 'center'

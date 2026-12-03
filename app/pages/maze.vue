@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { GameAudio } from '~/game/audio'
 import { MazeGame } from '~/game/engine'
-import type { Dir } from '~/game/engine'
+import type { Dir, Phase } from '~/game/engine'
 import { TREASURES } from '~/game/treasures'
 
 const config = useRuntimeConfig().public
@@ -26,6 +26,10 @@ const stage = ref<HTMLElement>()
 const score = ref(0)
 const counts = ref<number[]>(TREASURES.map(() => 0))
 const found = computed(() => counts.value.reduce((a, b) => a + b, 0))
+const phase = ref<Phase>('ready')
+const best = ref(0)
+const newBest = ref(false)
+const overlayButton = ref<HTMLButtonElement>()
 
 let game: MazeGame | undefined
 let audio: GameAudio | undefined
@@ -50,14 +54,23 @@ const KEYS: Record<string, Dir> = {
 }
 
 const onKeyDown = (e: KeyboardEvent) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return
   if (e.key === 'm' || e.key === 'M') {
     toggleSound()
     return
   }
   const dir = KEYS[e.key]
-  if (dir === undefined || e.metaKey || e.ctrlKey || e.altKey) return
+  // Enter or Space starts / restarts (a focused button handles its own)
+  if ((e.key === 'Enter' || e.key === ' ') && !(e.target instanceof HTMLButtonElement)) {
+    e.preventDefault()
+    if (phase.value === 'ready') startGame()
+    else if (phase.value === 'dead') restartGame()
+    return
+  }
+  if (dir === undefined) return
   e.preventDefault() // arrows walk instead of scrolling the page
   unlockAudio()
+  if (phase.value === 'ready') startGame() // an arrow on the start screen starts too
   game?.press(dir)
 }
 
@@ -68,23 +81,45 @@ const onKeyUp = (e: KeyboardEvent) => {
 
 const onBlur = () => game?.releaseAll()
 
-function newMaze() {
-  game?.reset()
+function startGame() {
+  audio?.unlock()
+  game?.play()
   canvas.value?.focus()
+}
+
+function restartGame() {
+  audio?.unlock()
+  game?.restart()
+  canvas.value?.focus()
+}
+
+function onPhase(p: Phase) {
+  phase.value = p
+  if (p === 'dead') {
+    audio?.caught()
+    newBest.value = score.value > best.value
+    if (newBest.value) {
+      best.value = score.value
+      localStorage.setItem('maze-best', String(best.value))
+    }
+  }
+  // Put keyboard focus on the overlay's button so Enter works straight away
+  if (p !== 'playing') nextTick(() => overlayButton.value?.focus({ preventScroll: true }))
 }
 
 onMounted(() => {
   if (!canvas.value || !stage.value) return
   audio = new GameAudio('/audio/music.mp3', '/audio/coin.mp3?v=1')
   soundOn.value = !audio.muted
-  game = new MazeGame(
-    canvas.value,
-    (s) => {
+  best.value = Number(localStorage.getItem('maze-best')) || 0
+  game = new MazeGame(canvas.value, {
+    onChange: (s) => {
       score.value = s.score
       counts.value = [...s.counts]
     },
-    kind => audio?.pickup(kind),
-  )
+    onCollect: kind => audio?.pickup(kind),
+    onPhase,
+  })
   observer = new ResizeObserver(([entry]) => {
     if (entry) game?.resize(entry.contentRect.width, entry.contentRect.height)
   })
@@ -167,12 +202,99 @@ const pad = [
               <Icon :name="b.icon" />
             </button>
           </div>
+
+          <!-- Start screen and caught screen, over the maze -->
+          <div
+            v-if="phase !== 'playing'"
+            class="overlay"
+          >
+            <div
+              class="panel sticker"
+              :class="{ 'panel--dead': phase === 'dead' }"
+              role="dialog"
+              aria-modal="false"
+              :aria-labelledby="phase === 'dead' ? 'caught-title' : 'start-title'"
+            >
+              <template v-if="phase === 'ready'">
+                <h2 id="start-title">
+                  Treasure Maze
+                </h2>
+                <ul class="rules">
+                  <li>
+                    <span
+                      class="swatch swatch--you"
+                      aria-hidden="true"
+                    />
+                    <span>That's you! Walk with the arrow keys.</span>
+                  </li>
+                  <li>
+                    <TreasureIcon
+                      :kind="9"
+                      :size="22"
+                    />
+                    <span>Grab treasure. Rare ones are worth more.</span>
+                  </li>
+                  <li>
+                    <span
+                      class="swatch swatch--enemy"
+                      aria-hidden="true"
+                    />
+                    <span>Don't touch the red blocks!</span>
+                  </li>
+                </ul>
+                <p
+                  v-if="best"
+                  class="best"
+                >
+                  Best score: <strong>{{ best }}</strong>
+                </p>
+                <button
+                  ref="overlayButton"
+                  type="button"
+                  class="btn btn--ink big"
+                  @click="startGame"
+                >
+                  <IconLabel icon="fa6-solid:play">
+                    Start
+                  </IconLabel>
+                </button>
+              </template>
+
+              <template v-else>
+                <h2 id="caught-title">
+                  Caught!
+                </h2>
+                <p class="final">
+                  <span class="final-label">Score</span>
+                  <span class="final-score">{{ score }}</span>
+                </p>
+                <p class="best">
+                  <template v-if="newBest && score > 0">
+                    <Icon name="fa6-solid:trophy" /> New best score!
+                  </template>
+                  <template v-else>
+                    Best score: <strong>{{ best }}</strong>
+                  </template>
+                </p>
+                <button
+                  ref="overlayButton"
+                  type="button"
+                  class="btn btn--ink big"
+                  @click="restartGame"
+                >
+                  <IconLabel icon="fa6-solid:rotate-right">
+                    Play again
+                  </IconLabel>
+                </button>
+              </template>
+            </div>
+          </div>
         </div>
 
         <div class="bar">
           <p class="hint">
             <IconLabel icon="fa6-solid:keyboard">
-              Arrow keys or WASD to walk · M for sound
+              Arrows or WASD to walk · M for sound
             </IconLabel>
           </p>
           <p
@@ -202,7 +324,7 @@ const pad = [
             <button
               type="button"
               class="btn btn--ink new"
-              @click="newMaze"
+              @click="restartGame"
             >
               <IconLabel icon="fa6-solid:shuffle">
                 New maze
@@ -303,6 +425,106 @@ canvas {
   width: 100%;
   height: 100%;
   outline: none;
+}
+
+/* Start / caught screens */
+.overlay {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: rgb(42 26 16 / 0.55);
+  backdrop-filter: blur(2px);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  width: min(100%, 24rem);
+  padding: var(--space-6) var(--space-5);
+  text-align: center;
+  rotate: -1deg;
+}
+
+.panel h2 {
+  font-size: clamp(2rem, 1.6rem + 2vw, 2.8rem);
+  line-height: 1;
+  color: var(--orange-600);
+}
+
+.panel--dead h2 {
+  color: #dc2626;
+}
+
+.rules {
+  display: grid;
+  gap: var(--space-3);
+  text-align: left;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.rules li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.swatch {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--ink);
+}
+
+.swatch--you {
+  background: #ea580c;
+}
+
+.swatch--enemy {
+  background: #dc2626;
+}
+
+.final {
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
+}
+
+.final-label {
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.final-score {
+  font-family: var(--font-title);
+  font-size: 3.5rem;
+  color: var(--ink);
+}
+
+.best {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--ink-soft);
+  font-weight: 800;
+}
+
+.best .icon {
+  color: var(--sun);
+  filter: drop-shadow(1px 1px 0 var(--ink));
+}
+
+.big {
+  padding: 0.9rem 2rem;
+  font-size: 1.15rem;
 }
 
 .bar {
