@@ -91,6 +91,69 @@ export class GameAudio {
     osc.stop(t + 0.2)
   }
 
+  /** A sharp little crack when stepping onto a trap floor */
+  crack() {
+    if (this.muted || !this.ctx) return
+    const t = this.ctx.currentTime
+    const length = Math.floor(this.ctx.sampleRate * 0.08)
+    const noise = this.ctx.createBuffer(1, length, this.ctx.sampleRate)
+    const data = noise.getChannelData(0)
+    for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / length) ** 3
+    const src = this.ctx.createBufferSource()
+    const filter = this.ctx.createBiquadFilter()
+    const gain = this.ctx.createGain()
+    src.buffer = noise
+    filter.type = 'highpass'
+    filter.frequency.value = 1500
+    gain.gain.setValueAtTime(0.6, t)
+    src.connect(filter).connect(gain).connect(this.ctx.destination)
+    src.start(t)
+  }
+
+  /** A short crumbly rumble for a floor falling into a hole */
+  crumble() {
+    if (this.muted || !this.ctx) return
+    const t = this.ctx.currentTime
+    const length = Math.floor(this.ctx.sampleRate * 0.35)
+    const noise = this.ctx.createBuffer(1, length, this.ctx.sampleRate)
+    const data = noise.getChannelData(0)
+    for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / length)
+    const src = this.ctx.createBufferSource()
+    const filter = this.ctx.createBiquadFilter()
+    const gain = this.ctx.createGain()
+    src.buffer = noise
+    filter.type = 'lowpass'
+    filter.frequency.value = 500
+    gain.gain.setValueAtTime(0.5, t)
+    src.connect(filter).connect(gain).connect(this.ctx.destination)
+    src.start(t)
+  }
+
+  /** A wavering howl when the wolf starts hunting */
+  howl() {
+    if (this.muted || !this.ctx) return
+    const t = this.ctx.currentTime
+    const osc = this.ctx.createOscillator()
+    const wobble = this.ctx.createOscillator()
+    const wobbleGain = this.ctx.createGain()
+    const gain = this.ctx.createGain()
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(320, t)
+    osc.frequency.linearRampToValueAtTime(620, t + 0.5)
+    osc.frequency.linearRampToValueAtTime(420, t + 1.3)
+    wobble.frequency.value = 6
+    wobbleGain.gain.value = 14
+    wobble.connect(wobbleGain).connect(osc.frequency)
+    gain.gain.setValueAtTime(0.001, t)
+    gain.gain.exponentialRampToValueAtTime(0.22, t + 0.25)
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 1.4)
+    osc.connect(gain).connect(this.ctx.destination)
+    osc.start(t)
+    wobble.start(t)
+    osc.stop(t + 1.45)
+    wobble.stop(t + 1.45)
+  }
+
   setMuted(muted: boolean) {
     this.muted = muted
     localStorage.setItem(STORAGE_KEY, muted ? 'off' : 'on')

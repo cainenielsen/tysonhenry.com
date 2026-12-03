@@ -13,6 +13,12 @@ export const HALL_FLOOR = 1
 export const ROOM_FLOOR = 2
 export type Ground = typeof ROCK | typeof HALL_FLOOR | typeof ROOM_FLOOR
 
+/** Trap floor: looks like floor, cracks when stepped on, becomes a hole when left */
+export const TRAP_HIDDEN = 0
+export const TRAP_CRACKED = 1
+export const TRAP_HOLE = 2
+export type TrapState = typeof TRAP_HIDDEN | typeof TRAP_CRACKED | typeof TRAP_HOLE
+
 export interface Chunk {
   cx: number
   cy: number
@@ -22,6 +28,8 @@ export interface Chunk {
   ground: Uint8Array
   /** Treasure kind by tile index within the chunk */
   treasure: Map<number, number>
+  /** Trap tiles by tile index within the chunk */
+  traps: Map<number, TrapState>
 }
 
 const key = (cx: number, cy: number) => `${cx},${cy}`
@@ -133,15 +141,20 @@ export class World {
       }
     }
 
-    // Scatter treasure: rooms hold more than halls (fresh each time a chunk is rebuilt)
+    // Scatter treasure (rooms hold more than halls) and hidden trap floors
+    // (mostly in halls, where they make one-way passages). Both are fresh each
+    // time a chunk is rebuilt.
     const treasure = new Map<number, number>()
+    const traps = new Map<number, TrapState>()
     for (let i = 0; i < ground.length; i++) {
       const g = ground[i]
-      const chance = g === ROOM_FLOOR ? 0.03 : g === HALL_FLOOR ? 0.012 : 0
-      if (chance && this.rng() < chance) treasure.set(i, pickTreasure(this.rng))
+      if (g === ROCK) continue
+      const room = g === ROOM_FLOOR
+      if (this.rng() < (room ? 0.03 : 0.012)) treasure.set(i, pickTreasure(this.rng))
+      else if (this.rng() < (room ? 0.006 : 0.02)) traps.set(i, TRAP_HIDDEN)
     }
 
-    const chunk: Chunk = { cx, cy, cells, ground, treasure }
+    const chunk: Chunk = { cx, cy, cells, ground, treasure, traps }
     this.chunks.set(key(cx, cy), chunk)
     return chunk
   }
@@ -159,8 +172,24 @@ export class World {
     return chunk.ground[i] as Ground
   }
 
+  /** Floor that can be entered: not rock, and not a collapsed trap */
   walkable(tx: number, ty: number): boolean {
-    return this.ground(tx, ty) !== ROCK
+    const { chunk, i } = this.locate(tx, ty)
+    return chunk.ground[i] !== ROCK && chunk.traps.get(i) !== TRAP_HOLE
+  }
+
+  trapAt(tx: number, ty: number): TrapState | undefined {
+    const { chunk, i } = this.locate(tx, ty)
+    return chunk.traps.get(i)
+  }
+
+  /** Change a trap's state (only on tiles that are traps). Returns true if it changed */
+  setTrap(tx: number, ty: number, state: TrapState): boolean {
+    const { chunk, i } = this.locate(tx, ty)
+    const now = chunk.traps.get(i)
+    if (now === undefined || now === state) return false
+    chunk.traps.set(i, state)
+    return true
   }
 
   treasureAt(tx: number, ty: number): number | undefined {
@@ -212,6 +241,7 @@ export class World {
       const y = cy * CHUNK_TILES + Math.floor(i / CHUNK_TILES)
       if (this.reach(x, y, 1500) < 1500) continue
       chunk.treasure.delete(i)
+      chunk.traps.delete(i)
       return { x, y }
     }
   }

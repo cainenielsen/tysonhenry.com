@@ -39,13 +39,13 @@ export function enemyTarget(score: number): number {
   return Math.min(18, 8 + Math.floor(score / 150))
 }
 
-const tileKey = (x: number, y: number) => `${x},${y}`
+export const tileKey = (x: number, y: number) => `${x},${y}`
 
 /**
  * Tiles enemies are standing on or stepping into. An enemy mid-step holds
  * both tiles, so two can never squeeze through each other.
  */
-function occupied(enemies: Enemy[]): Set<string> {
+export function occupied(enemies: Enemy[]): Set<string> {
   const taken = new Set<string>()
   for (const e of enemies) {
     taken.add(tileKey(e.x, e.y))
@@ -74,9 +74,9 @@ function nextDir(world: World, e: Enemy, taken: Set<string>, rng: Rng): number |
  * Move every enemy along; each one keeps going in a straight line until a
  * wall or another enemy turns it. Enemies bump off each other, never overlap.
  */
-export function moveEnemies(world: World, enemies: Enemy[], dt: number, rng: Rng) {
+export function moveEnemies(world: World, enemies: Enemy[], dt: number, rng: Rng, others: Enemy[] = []) {
   for (const e of enemies) e.progress = Math.min(1, e.progress + dt / ENEMY_STEP_MS)
-  const taken = occupied(enemies)
+  const taken = occupied([...enemies, ...others])
   for (const e of enemies) {
     if (e.progress < 1) continue
     // Arrived: the tile it came from is free again (occupied() already left it out)

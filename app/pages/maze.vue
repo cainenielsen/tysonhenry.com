@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { GameAudio } from '~/game/audio'
 import { MazeGame } from '~/game/engine'
-import type { Dir, Phase } from '~/game/engine'
+import type { DeathCause, Dir, Phase } from '~/game/engine'
 import { TREASURES } from '~/game/treasures'
 
 const config = useRuntimeConfig().public
@@ -27,6 +27,16 @@ const score = ref(0)
 const counts = ref<number[]>(TREASURES.map(() => 0))
 const found = computed(() => counts.value.reduce((a, b) => a + b, 0))
 const phase = ref<Phase>('ready')
+const cause = ref<DeathCause>('enemy')
+
+/** Game-over title and line for each way a run can end */
+const ENDINGS: Record<DeathCause, { title: string, line: string }> = {
+  enemy: { title: 'Caught!', line: 'A red block got you.' },
+  wolf: { title: 'The wolf got you!', line: 'Wolves are fast. Keep moving and it gives up!' },
+  trapped: { title: 'Trapped!', line: 'The floor fell in behind you and there\'s no way out.' },
+}
+const ending = computed(() => ENDINGS[cause.value])
+const showOverlay = computed(() => phase.value === 'ready' || phase.value === 'dead')
 const best = ref(0)
 const newBest = ref(false)
 const overlayButton = ref<HTMLButtonElement>()
@@ -95,8 +105,11 @@ function restartGame() {
 
 function onPhase(p: Phase) {
   phase.value = p
-  if (p === 'dead') {
+  if (p === 'dying') {
+    cause.value = game?.deathCause ?? 'enemy'
     audio?.caught()
+  }
+  if (p === 'dead') {
     newBest.value = score.value > best.value
     if (newBest.value) {
       best.value = score.value
@@ -104,7 +117,7 @@ function onPhase(p: Phase) {
     }
   }
   // Put keyboard focus on the overlay's button so Enter works straight away
-  if (p !== 'playing') nextTick(() => overlayButton.value?.focus({ preventScroll: true }))
+  if (p === 'ready' || p === 'dead') nextTick(() => overlayButton.value?.focus({ preventScroll: true }))
 }
 
 onMounted(() => {
@@ -120,7 +133,12 @@ onMounted(() => {
     onCollect: kind => audio?.pickup(kind),
     onPhase,
     onKill: () => audio?.squash(),
+    onCrack: () => audio?.crack(),
+    onCollapse: () => audio?.crumble(),
+    onWolf: () => audio?.howl(),
   })
+  // Dev server only: lets automated checks poke at the game
+  if (import.meta.dev) (window as unknown as { __maze?: MazeGame }).__maze = game
   observer = new ResizeObserver(([entry]) => {
     if (entry) game?.resize(entry.contentRect.width, entry.contentRect.height)
   })
@@ -207,7 +225,7 @@ const pad = [
 
           <!-- Start screen and caught screen, over the maze -->
           <div
-            v-if="phase !== 'playing'"
+            v-if="showOverlay"
             class="overlay"
           >
             <div
@@ -243,6 +261,20 @@ const pad = [
                     />
                     <span>Don't touch the red blocks!</span>
                   </li>
+                  <li>
+                    <span
+                      class="swatch swatch--wolf"
+                      aria-hidden="true"
+                    />
+                    <span>A grey wolf may hunt you. Outrun it until it gives up!</span>
+                  </li>
+                  <li>
+                    <span
+                      class="swatch swatch--crack"
+                      aria-hidden="true"
+                    />
+                    <span>Cracked floor falls in behind you. No going back!</span>
+                  </li>
                 </ul>
                 <p
                   v-if="best"
@@ -264,8 +296,11 @@ const pad = [
 
               <template v-else>
                 <h2 id="caught-title">
-                  Caught!
+                  {{ ending.title }}
                 </h2>
+                <p class="ending">
+                  {{ ending.line }}
+                </p>
                 <p class="final">
                   <span class="final-label">Score</span>
                   <span class="final-score">{{ score }}</span>
@@ -344,7 +379,7 @@ const pad = [
           Treasure
         </h2>
         <p class="legend-note">
-          The maze goes on forever. Rare treasure is worth more, and a gold crown turns you golden for 8 seconds.
+          The maze goes on forever. Rare treasure is worth more, and a gold crown turns you golden for 8 seconds: squash red blocks for 20 and the wolf for 100!
         </p>
         <ul>
           <li
@@ -489,6 +524,29 @@ canvas {
 
 .swatch--enemy {
   background: #dc2626;
+}
+
+.swatch--wolf {
+  background: #374151;
+  background-image:
+    linear-gradient(#fde047, #fde047),
+    linear-gradient(#fde047, #fde047);
+  background-size: 4px 4px;
+  background-position: 4px 5px, 11px 5px;
+  background-repeat: no-repeat;
+}
+
+.swatch--crack {
+  background: #4a2a17;
+  background-image:
+    linear-gradient(135deg, transparent 40%, #f97316 40%, #f97316 58%, transparent 58%);
+}
+
+.ending {
+  margin-top: -0.5rem;
+  color: var(--ink-soft);
+  font-weight: 800;
+  line-height: 1.35;
 }
 
 .final {
